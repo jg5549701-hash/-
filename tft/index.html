@@ -92,7 +92,7 @@ h4{margin:16px 0 4px;font-size:15px}.dt{margin-top:12px}.th{margin:18px 0 10px;f
 .dk>button{border:0;background:none;text-align:left;padding:14px 0 14px 16px}.fav{font-size:24px;color:var(--dim)}.dk>.fav{padding:0;text-align:center}.fav[aria-pressed=true]{color:var(--sun)}
 .dk h3{font-size:21px}.why{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.why span{background:var(--sun);color:#2a2100;font-size:14px;font-weight:700;border-radius:6px;padding:2px 9px}
 .fc{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.fc img{width:38px;height:38px;border:2px solid var(--c);border-radius:7px}.fc img.got{outline:3px solid var(--sun)}
-.dk .core{margin-top:8px}.core img.pt1{opacity:1;outline:2px dotted var(--ink)}
+.dk .core{margin-top:8px}.core.all img{opacity:1}.core img.pt1{opacity:1;outline:2px dotted var(--ink)}
 .dh{display:flex;align-items:flex-start;gap:12px;margin:4px 0 14px}.dh div{flex:1}.dh h2{font-size:30px}
 .dg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 28px;align-items:start}.dg .hexes{max-width:620px}.dg h4{font-size:17px;margin-top:20px}.dg section>h4:first-child{margin-top:0}
 .ro .hx{cursor:default}@media(max-width:860px){.dg{grid-template-columns:minmax(0,1fr)}.dg h4{margin-top:16px}}
@@ -186,7 +186,7 @@ function detail(){
 const sub=d=>`${d.tier==='X'?'증강 전용':d.tier+'티어'} · ${d.reroll?d.lv+'레벨 리롤':d.lv+'레벨 완성'}${d.diff?' · 난이도 '+d.diff:''}`;
 const stat=d=>{const s=d.stats?.[0];return s?`<p class="s">평균 ${s.avg}등${s.top4?` · 순방 ${s.top4}% · 1등 ${s.win}% · 픽률 ${s.pick}%`:''}</p>`:''};
 const marks=x=>{const k=l=>new Set(l.map(h=>h.unit+h.item));return{hit:k(x.itemHits),mk:k(x.craft),pt1:k(x.partHits)}};
-const core=(l,m)=>`<div class="core">${l.map(c=>`<div><span>${esc(C(c.id).name)}</span>${c.items.map(k=>{const y=c.id+k;return `<img class="${['hit','mk','pt1'].find(n=>m[n].has(y))||''}" src="img/i/${k}.webp" alt="${esc(IT.get(k).name)}" title="${esc(IT.get(k).name)}">`}).join('')}</div>`).join('')}</div>`;
+const core=(l,m)=>`<div class="core ${sum(S.items)||sum(S.comps)?'':'all'}">${l.map(c=>`<div><span>${esc(C(c.id).name)}</span>${c.items.map(k=>{const y=c.id+k;return `<img class="${['hit','mk','pt1'].find(n=>m[n].has(y))||''}" src="img/i/${k}.webp" alt="${esc(IT.get(k).name)}" title="${esc(IT.get(k).name)}">`}).join('')}</div>`).join('')}</div>`;
 const grid=(cells,ro)=>[0,1,2,3].map(y=>`<div class="hr ${y%2?'o':''}">${[0,1,2,3,4,5,6].map(x=>hex(y*7+x,cells,ro)).join('')}</div>`).join('');
 function drawAug(){
  const q=$('aq').value.trim().toLowerCase().replace(/\s/g,''),l=q?D.augments.filter(a=>!S.augs.includes(a)&&a.toLowerCase().replace(/\s/g,'').includes(q)):[];
