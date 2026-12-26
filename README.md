@@ -25,11 +25,12 @@
 롤토체스 시즌 19용 덱 추천, 스미치 해금 계산기.
 
 - 도구: https://jg5549701-hash.github.io/-/tft/
-- **덱 추천**: 보유 챔피언(성급), 아이템, 상징, 레벨, 체력, 골드를 넣으면 메타 덱 43개의 적합도를 계산합니다. 적합도는 승률이 아닙니다.
+- **덱 추천**: 보유 챔피언(성급), 아이템, 상징, 레벨, 체력, 골드를 넣으면 메타 덱 68개의 적합도를 계산합니다. 평균 등수, 순방률, 초반 보드, 추천 증강도 보여줍니다. 적합도는 승률이 아닙니다.
 - **지금 보드**: 현재 레벨에서 세울 조합을 계산합니다.
+- **배치판**: 육각 판에 챔피언을 끌어다 놓고 별, 아이템, 상징을 답니다. 자동 배치, 좌우 반전, 되돌리기, 저장, 배치 점검, 인게임 팀 코드 복사와 불러오기를 지원합니다.
 - **스미치 해금**: 9레벨에서 고유 특성을 뺀 활성 특성 9개를 맞추는 조합을 찾습니다. 챔피언 고정, 제외와 상징을 반영합니다.
 - **해금 조건**: 해금 챔피언 조건과, 보유 기물로 셀 수 있는 진행도를 보여줍니다.
 
 패치가 바뀌면 `tft/data.js`만 고치면 됩니다. 고친 뒤에는 `node --test tft/tests/engine.test.js`로 확인하세요.
 
-데이터(19.2b, 2026-12-25): 이름과 이미지는 Riot Data Dragon, 특성과 해금 조건은 [우리TFT](https://wooritft.com/)와 [Hex & Roll](https://www.hexandroll.com/en/guides/tft-set-19-traits/) 대조, 덱 목록과 티어는 우리TFT.
+데이터(19.2b, 2026-12-26): 이름과 이미지는 Riot Data Dragon, 특성은 [우리TFT](https://wooritft.com/)와 [Hex & Roll](https://www.hexandroll.com/en/guides/tft-set-19-traits/) 대조, 해금 조건과 사거리는 [TFT Ninja](https://tft.ninja/sets/19/units), 덱과 배치는 [TFT Academy](https://tftacademy.com/tierlist/comps)와 우리TFT, 평균 등수는 [Hex & Roll](https://www.hexandroll.com/en/comps/).

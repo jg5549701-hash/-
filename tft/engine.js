@@ -170,8 +170,16 @@
   // 메타 덱 매칭. 겹치는 기물·아이템·상징, 도달 레벨, 체력을 합산해 0~100점으로 만든다.
   function rankDecks(data, o) {
     const ix = index(data), stars = o.stars || {}, owned = new Set(o.owned || []), hp = o.hp === undefined ? 100 : o.hp;
-    const level = o.level || 5, tierPt = { S: 14, A: 10, B: 6, C: 2 };
-    return data.decks.map(d => {
+    const level = o.level || 5, tierPt = { S: 14, A: 10, B: 6, C: 2, X: 0 };
+    // 평균 등수가 있으면 티어 대신 쓴다(3.7등 14점, 4.5등 2점). 표본이 작으면(픽률 1% 미만) 절반만 반영.
+    const metaPt = d => {
+      const t = tierPt[d.tier] || 0;
+      if (!d.stats) return t;
+      const a = Math.max(0, Math.min(14, 14 - (d.stats.avg - 3.7) * 15));
+      return d.stats.pick < 1 ? (a + t) / 2 : a;
+    };
+    return data.decks.map(raw => {
+      const d = deckView(data, raw);
       const have = d.board.filter(id => owned.has(id)), core = new Set(d.core.map(c => c.id));
       const w = id => (core.has(id) ? 2 : 1) * (1 + 0.25 * ((stars[id] || 1) - 1));
       const total = d.board.reduce((s, id) => s + (core.has(id) ? 2 : 1), 0);
@@ -189,7 +197,7 @@
       }
       const itemMax = (o.items || []).length + Math.floor((o.components || []).length / 2);
       const itemPt = itemMax ? Math.min(1, (itemHits.length + craft.length * 0.6) / Math.min(itemMax, need.length || 1)) : 0;
-      const ev = evaluate(ix, d.board.map(id => ix.champs.get(id)), d.emblems);
+      const ev = cellTraits(data, d.cells);
       const deckTraits = new Set(ev.traits.filter(t => t.active && !t.unique).map(t => t.id));
       const emb = (o.emblems || []).filter(t => deckTraits.has(t));
       let fit = 12;                                       // 레벨·체력 적합도
@@ -199,7 +207,7 @@
       if (hp <= 30 && d.lv >= 9 && level < 8) fit -= 6;
       const locked = d.board.filter(id => { const c = ix.champs.get(id); return c.locked && !owned.has(id); });
       fit -= Math.min(5, locked.length * (hp <= 40 ? 1.5 : 0.7));
-      const score = unitPt * 44 + itemPt * 22 + Math.min(8, emb.length * 5) + (tierPt[d.tier] || 0) + fit;
+      const score = unitPt * 44 + itemPt * 22 + Math.min(8, emb.length * 5) + metaPt(d) + fit - (d.aug ? 8 : 0);
       return { deck: d, score: Math.max(0, Math.min(100, Math.round(score))), have, missing: d.board.filter(id => !owned.has(id)), itemHits, craft, emblems: emb, locked, gap, traits: ev.traits };
     }).sort((a, b) => b.score - a.score);
   }
@@ -225,5 +233,114 @@
     return { now, need: a.n };
   }
 
-  return { rankDecks, hitChance, unlockProgress, slotsOf, index, evaluate, assignEmblems, solveUnlock, recommend, urgency };
+  // ---------- 배치판: 28칸 배열. 칸 = null | {id, star, items:['아이템' | 'E:특성']} ----------
+  const ROW = i => Math.floor(i / 7), COL = i => i % 7;
+  // 홀수 줄은 반 칸 오른쪽으로 밀린 육각 배치.
+  function neighbors(i) {
+    const r = ROW(i), c = COL(i), k = r % 2 ? 1 : -1;
+    return [[r, c - 1], [r, c + 1], [r - 1, c], [r - 1, c + k], [r + 1, c], [r + 1, c + k]]
+      .filter(([a, b]) => a >= 0 && a < 4 && b >= 0 && b < 7).map(([a, b]) => a * 7 + b);
+  }
+  const propOf = (data, id) => (data.props || []).find(p => p.id === id);
+
+  // 실제 착용자 기준 특성. 같은 챔피언은 한 번만 세고, 별은 높은 쪽을 쓴다.
+  function cellTraits(data, cells) {
+    const ix = index(data), who = new Map(), counts = new Map();
+    for (const u of cells) {
+      const c = u && ix.champs.get(u.id);
+      if (!c) continue;
+      const w = who.get(c.id) || { star: 0, traits: new Set(c.traits) };
+      w.star = Math.max(w.star, u.star || 1);
+      (u.items || []).forEach(x => x.startsWith('E:') && w.traits.add(x.slice(2)));
+      who.set(c.id, w);
+    }
+    for (const w of who.values()) for (const t of w.traits) counts.set(t, (counts.get(t) || 0) + (ix.traits.get(t).byStar ? w.star : 1));
+    const traits = [...counts].map(([id, count]) => {
+      const t = ix.traits.get(id), tier = t.bps.filter(b => count >= b).length;
+      return { id, name: t.name, count, tier, active: tier > 0, unique: !!t.unique, byStar: !!t.byStar, next: t.bps.find(b => b > count) || null };
+    }).sort((a, b) => b.active - a.active || a.unique - b.unique || b.tier - a.tier || b.count - a.count);
+    return { traits, active: traits.filter(t => t.active && !t.unique).length };
+  }
+
+  // 역할에 따라 자동 배치. 탱커는 앞줄 가운데, 근접은 빈 앞줄과 둘째 줄, 원거리는 뒷줄 구석부터.
+  function autoPlace(data, units, carries) {
+    const ix = index(data), cells = Array(28).fill(null), main = new Set(carries || []);
+    const front = [3, 2, 4, 1, 5, 0, 6], second = [10, 9, 11, 8, 12, 7, 13], third = [15, 19, 16, 18, 17, 14, 20], back = [21, 27, 22, 26, 23, 25, 24];
+    const put = (u, order) => { const i = order.flat().find(x => !cells[x]); if (i !== undefined) cells[i] = { id: u.id, star: u.star || 1, items: (u.items || []).slice() }; };
+    const kind = u => { const c = ix.champs.get(u.id); return !c ? 3 : c.role === 'tank' ? 0 : c.melee ? 1 : main.has(u.id) ? 2 : 3; };
+    const order = units.map((u, i) => [u, kind(u), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]);
+    for (const [u, k] of order) put(u, k === 0 ? [front, second, third, back] : k === 1 ? [[0, 6], second, front, third, back] : [back, third, second, front]);
+    // 아무무는 옆에 아군이 없어야 이모코어가 켜지므로 가능한 외딴 칸으로 옮긴다.
+    const a = cells.findIndex(u => u && u.id === 'Amumu');
+    if (a >= 0 && neighbors(a).some(n => cells[n])) {
+      const spot = [...front, ...second].find(i => !cells[i] && neighbors(i).every(n => !cells[n] || n === a));
+      if (spot !== undefined) { cells[spot] = cells[a]; cells[a] = null; }
+    }
+    return cells;
+  }
+
+  // 저장 형식(units)을 화면과 계산에 쓰는 형태로 편다.
+  function deckView(data, d) {
+    const ix = index(data), list = d.units.map(([id, at, star, items]) => ({ id, at, star, items }));
+    let cells;
+    if (list.every(u => u.at >= 0)) { cells = Array(28).fill(null); list.forEach(u => { cells[u.at] = { id: u.id, star: u.star, items: u.items.slice() }; }); }
+    else cells = autoPlace(data, list, d.carry);
+    const champs = list.filter(u => ix.champs.has(u.id));
+    return { ...d, cells, board: champs.map(u => u.id), emblems: d.emblems || [], core: champs.filter(u => u.items.length).map(u => ({ id: u.id, items: u.items.filter(x => !x.startsWith('E:')) })).filter(c => c.items.length) };
+  }
+
+  const mirror = cells => cells.map((_, i) => cells[ROW(i) * 7 + 6 - COL(i)]);
+
+  // 받침에 맞는 조사. 한글로 끝나지 않으면(예: 괄호) 받침이 없는 것으로 본다.
+  const josa = (w, a, b) => { const k = w.charCodeAt(w.length - 1) - 0xac00; return w + (k >= 0 && k < 11172 && k % 28 ? a : b); };
+
+  // 배치 점검. kind: bad(규칙 위반) | warn(고치면 좋은 점) | info(참고)
+  function checkBoard(data, cells, level) {
+    const ix = index(data), out = [], at = [];
+    const add = (kind, text) => out.push({ kind, text });
+    cells.forEach((u, i) => { const c = u && ix.champs.get(u.id); if (c) at.push({ u, c, i }); });
+    if (!at.length) return out;
+    const used = at.reduce((s, x) => s + (x.c.slots || 1), 0), has = id => at.find(x => x.c.id === id);
+    const act = new Map(cellTraits(data, cells).traits.filter(t => t.active).map(t => [t.id, t]));
+    const front = at.filter(x => ROW(x.i) < 2);
+    if (used > level) add('info', `지금 ${level}레벨보다 ${used - level}칸 많아요. 완성 보드로 참고하거나 ${used - level}칸을 줄이세요.`);
+    if (used < level) add('info', `${level - used}칸이 비어 있어요.`);
+    if (has('Akali') && has('AkaliAP')) add('bad', '두 아칼리는 한 게임에서 함께 해금할 수 없어요.');
+    const seen = new Set();
+    for (const { c } of at) { if (seen.has(c.id)) add('warn', `${josa(c.name, '이', '가')} 둘이에요. 특성은 한 명으로만 세요.`); seen.add(c.id); }
+    for (const { u, c } of at) for (const x of u.items || []) if (x.startsWith('E:') && c.traits.includes(x.slice(2))) add('bad', `${josa(c.name, '은', '는')} 이미 ${ix.traits.get(x.slice(2)).name}이라 그 상징을 낄 수 없어요.`);
+    if (!at.some(x => x.c.role === 'tank' && ROW(x.i) === 0)) add('warn', '맨 앞줄에 탱커가 없어요.');
+    for (const x of at) if (!x.c.melee && ROW(x.i) < 2) add('warn', `원거리인 ${josa(x.c.name, '이', '가')} 앞 두 줄에 있어요. 뒤로 옮기면 더 오래 삽니다.`);
+    const am = has('Amumu');
+    if (am) { const n = neighbors(am.i).filter(k => cells[k]); add(n.length ? 'warn' : 'info', n.length ? '아무무 옆에 아군이 있어 이모코어(방어력, 마법 저항력)가 꺼져요.' : '아무무가 떨어져 있어 이모코어가 켜져요.'); }
+    if (act.has('Choreographer')) add('info', `안무가: 앞 두 줄 ${front.length}명은 보호막, 나머지 ${at.length - front.length}명은 피해 증폭을 받아요.`);
+    if (!has('Vladimir') && level >= 8) add('info', front.length === 1 ? '앞 두 줄에 1명뿐이라 블라디미르 해금 조건에 맞는 배치예요.' : `블라디미르를 해금하려면 앞 두 줄에 1명만 두세요(지금 ${front.length}명).`);
+    const tf = has('TwistedFate');
+    if (tf) { const n = neighbors(tf.i).map(k => cells[k]).filter(u => u && ix.champs.has(u.id)); add('info', n.length ? `탱고 파트너 후보: ${n.map(u => ix.champs.get(u.id).name).join(', ')} (가장 가까운 아군)` : '트위스티드 페이트 옆에 탱고 파트너로 쓸 딜러를 붙이세요.'); }
+    for (const p of data.props || []) {
+      const on = cells.some(u => u && u.id === p.id), t = p.trait && act.get(p.trait), ok = p.trait ? t && t.count >= p.at : !!has(p.champ);
+      if (on && !ok) add('bad', `${josa(p.name, '을', '를')} 놓으려면 ${p.trait ? `${ix.traits.get(p.trait).name} ${p.at}단계가` : josa(ix.champs.get(p.champ).name, '이', '가')} 필요해요.`);
+      if (!on && ok && p.id === 'Idol') add('info', '지옥의 우상도 배치할 수 있어요.');
+    }
+    // 비치 팝 악기는 3단계에 1개, 5단계에 2개.
+    const inst = cells.filter(u => u && (propOf(data, u.id) || {}).trait === 'BeachPop').length, bp = act.get('BeachPop'), max = !bp ? 0 : bp.count >= 5 ? 2 : 1;
+    if (max && inst > max) add('bad', `비치 팝 ${bp.count}명으로는 악기를 ${max}개만 놓을 수 있어요.`);
+    if (inst < max) add('info', `비치 팝 악기를 ${max - inst}개 더 놓을 수 있어요.`);
+    return out.sort((a, b) => 'bad warn info'.split(' ').indexOf(a.kind) - 'bad warn info'.split(' ').indexOf(b.kind));
+  }
+
+  // 인게임 팀 구성 코드. 코드가 없는 챔피언은 skipped로 돌려준다.
+  function teamCode(data, ids) {
+    const ix = index(data), list = [...new Set(ids)].map(id => ix.champs.get(id)).filter(Boolean);
+    const ok = list.filter(c => c.code).slice(0, 10), codes = ok.map(c => c.code);
+    while (codes.length < 10) codes.push('000');
+    return { code: ok.length ? '02' + codes.join('') + 'TFTSet19' : '', skipped: list.filter(c => !ok.includes(c)).map(c => c.id) };
+  }
+  function parseCode(data, text) {
+    const m = /^02([0-9a-f]{30})TFTSet19$/i.exec(String(text).trim());
+    if (!m) return null;
+    return m[1].toLowerCase().match(/.{3}/g).filter(x => x !== '000').map(x => (data.champions.find(c => c.code === x) || {}).id).filter(Boolean);
+  }
+
+  return { neighbors, propOf, cellTraits, autoPlace, deckView, mirror, checkBoard, teamCode, parseCode, rankDecks, hitChance, unlockProgress, slotsOf, index, evaluate, assignEmblems, solveUnlock, recommend, urgency };
 });

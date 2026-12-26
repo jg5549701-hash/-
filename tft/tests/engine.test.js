@@ -50,7 +50,14 @@ test('데이터: 챔피언 94명, 특성 47개(고유 19), 참조가 모두 유�
   for (const c of D.champions) for (const t of c.traits) assert.ok(X.traits.has(t), t);
   const items = new Set(D.items.map(i => i.id)), comps = new Set(D.components.map(i => i.id));
   for (const i of D.items) assert.ok(i.from.every(f => comps.has(f)));
-  for (const d of D.decks) { assert.ok(d.board.every(G), d.name); for (const c of d.core) { assert.ok(G(c.id)); assert.ok(c.items.every(i => items.has(i)), d.name); } }
+  assert.ok(D.decks.length >= 60);
+  assert.equal(new Set(D.decks.map(d => d.name)).size, D.decks.length);
+  for (const d of D.decks) {
+    const at = d.units.map(u => u[1]).filter(i => i >= 0);
+    assert.equal(new Set(at).size, at.length, d.name + ' 칸 중복');
+    assert.ok(at.every(i => i < 28) && d.carry.every(id => d.units.some(u => u[0] === id)), d.name);
+    for (const [id, , star, its] of d.units) { assert.ok(G(id) || E.propOf(D, id), d.name + id); assert.ok(star >= 1 && star <= 3 && its.length <= 3, d.name + id); assert.ok(its.every(i => i.startsWith('E:') ? X.traits.has(i.slice(2)) : items.has(i)), d.name + its); }
+  }
   for (const u of D.unlocks) assert.ok(G(u.id));
   for (const e of D.emblems) { assert.ok(X.traits.has(e.trait)); assert.ok(!e.from || e.from.every(f => comps.has(f))); }
   for (const o of Object.values(D.odds)) assert.equal(o.reduce((a, b) => a + b), 100);
@@ -71,11 +78,55 @@ test('스미치: 9레벨 해금 챔피언 없이 9특성, 아칼리 중복 없�
   assert.ok(a.every(b => !b.units.includes('AkaliAP') && E.slotsOf(b.units.map(G)) === 9 && b.units.length === 8));
 });
 test('덱 추천: 가진 기물과 아이템이 맞는 덱이 1위', () => {
-  const d = D.decks.find(x => x.name.includes('키아나'));
-  const o = { level: 6, hp: 70, owned: d.board.slice(0, 6), stars: { Qiyana: 2 }, items: d.core[0].items };
+  const d = E.deckView(D, D.decks.find(x => x.name.includes('키아나')));
+  const o = { level: 6, hp: 70, owned: d.board.slice(0, 6), stars: { Qiyana: 2 }, items: d.core.find(c => c.id === 'Qiyana').items };
   assert.equal(E.rankDecks(D, o)[0].deck.name, d.name);
 });
 test('등장 확률은 0~1이고 코스트가 안 나오는 레벨이면 0', () => {
   assert.equal(E.hitChance(D, 'Zeri', 5), 0);
   const p = E.hitChance(D, 'Ahri', 8); assert.ok(p > 0.05 && p < 0.3, p);
+});
+
+// ---- 배치판 ----
+const cell = (id, star = 2, items = []) => ({ id, star, items });
+const boardOf = o => { const b = Array(28).fill(null); for (const [i, u] of Object.entries(o)) b[i] = u; return b; };
+test('이웃 칸은 서로 대칭이고 가운데는 6칸', () => {
+  for (let i = 0; i < 28; i++) for (const n of E.neighbors(i)) assert.ok(E.neighbors(n).includes(i), i + '-' + n);
+  assert.equal(E.neighbors(10).length, 6);
+});
+test('상징은 착용자에게만, 같은 챔피언은 한 번만 센다', () => {
+  const t = E.cellTraits(D, boardOf({ 0: cell('Lucian', 2, ['E:Slayer']), 1: cell('Lucian'), 2: cell('Kayn') })).traits;
+  assert.equal(t.find(x => x.id === 'Slayer').count, 2);
+  assert.equal(t.find(x => x.id === 'Jazz').count, 1);
+});
+test('자동 배치: 전원 배치, 탱커는 앞, 원거리는 뒤, 아무무는 혼자', () => {
+  const ids = ['Leona', 'KSante', 'Ahri', 'Yuumi', 'Amumu', 'Jax', 'Mel'], b = E.autoPlace(D, ids.map(id => ({ id })), ['Ahri']);
+  assert.equal(b.filter(Boolean).length, ids.length);
+  const at = id => b.findIndex(u => u && u.id === id);
+  assert.ok(at('Leona') < 7 && at('Ahri') >= 21 && at('Mel') >= 21);
+  assert.ok(E.neighbors(at('Amumu')).every(n => !b[n]));
+});
+test('좌우 반전을 두 번 하면 원래대로', () => {
+  const b = boardOf({ 0: cell('Jax'), 21: cell('Ahri') });
+  assert.equal(E.mirror(b)[6].id, 'Jax');
+  assert.deepEqual(E.mirror(E.mirror(b)), b);
+});
+test('배치 점검: 규칙 위반과 블라디미르 해금 배치를 알려준다', () => {
+  const m = (o, lv) => E.checkBoard(D, boardOf(o), lv).map(x => x.kind + x.text).join('\n');
+  assert.match(m({ 3: cell('Leona'), 21: cell('Lucian', 2, ['E:Jazz']) }, 2), /bad.*재즈/);
+  assert.match(m({ 0: cell('Ahri') }, 1), /warn원거리인 아리가/);
+  assert.doesNotMatch(m({ 0: cell('Smeech') }, 1), /원거리/);
+  assert.match(m({ 3: cell('Leona'), 21: cell('Ahri') }, 8), /블라디미르 해금 조건에 맞는/);
+  assert.match(m({ 3: cell('Leona'), 10: cell('Idol') }, 1), /bad지옥의 우상/);
+});
+test('실제 덱 배치는 모두 규칙 위반이 없다', () => {
+  for (const r of D.decks) { const d = E.deckView(D, r); assert.deepEqual(E.checkBoard(D, d.cells, d.lv).filter(x => x.kind === 'bad'), [], d.name); }
+});
+test('팀 코드: 왕복 변환, 코드 없는 챔피언은 알림', () => {
+  const ids = ['Jhin', 'Mel', 'Vladimir', 'Thresh', 'Smeech', 'Galio', 'KSante', 'Lucian', 'Nasus'];
+  const c = E.teamCode(D, ids);
+  assert.equal(c.code, '0240841943a43242a40041141544a000TFTSet19'); // 우리TFT가 같은 덱에 표시한 코드
+  assert.deepEqual(E.parseCode(D, c.code), ids);
+  assert.deepEqual(E.teamCode(D, ['Rakan', 'Jhin']).skipped, ['Rakan']);
+  assert.equal(E.parseCode(D, 'abc'), null);
 });
