@@ -34,13 +34,6 @@ test('보유·필수·제외 조건을 지킨다', () => {
   const r = E.solveUnlock(data, { level: 9, must: ['c3_4'], banned: ['c1_1'] });
   assert.ok(r.every(b => b.units.includes('c3_4') && !b.units.includes('c1_1')));
 });
-test('추천: 인원수가 맞고 체력이 낮으면 보유 기물을 더 쓴다', () => {
-  const owned = ['c0_1', 'c4_4', 'c7_1', 'c9_4', 'c2_1'];
-  const f = hp => E.recommend(data, { level: 6, hp, owned })[0];
-  assert.equal(f(100).units.length, 6);
-  assert.ok(f(10).missing.length <= f(100).missing.length);
-});
-
 // ---- 실제 시즌 19 데이터 ----
 const D = require('../data.js'), X = E.index(D), G = id => X.champs.get(id);
 test('데이터: 챔피언 94명, 특성 47개(고유 19), 참조가 모두 유효', () => {
@@ -60,7 +53,6 @@ test('데이터: 챔피언 94명, 특성 47개(고유 19), 참조가 모두 유�
   }
   for (const u of D.unlocks) assert.ok(G(u.id));
   for (const e of D.emblems) { assert.ok(X.traits.has(e.trait)); assert.ok(!e.from || e.from.every(f => comps.has(f))); }
-  for (const o of Object.values(D.odds)) assert.equal(o.reduce((a, b) => a + b), 100);
 });
 test('R&B와 HEARTSTEEL은 1명으로도 활성, 고유 특성은 제외', () => {
   const ev = E.evaluate(X, ['Mel', 'KSante', 'Zeri'].map(G));
@@ -77,14 +69,22 @@ test('스미치: 9레벨 해금 챔피언 없이 9특성, 아칼리 중복 없�
   const a = E.solveUnlock(D, { level: 9, must: ['Akali', 'AkaliAP', 'BaronNashor'] });
   assert.ok(a.every(b => !b.units.includes('AkaliAP') && E.slotsOf(b.units.map(G)) === 9 && b.units.length === 8));
 });
-test('덱 추천: 가진 기물과 아이템이 맞는 덱이 1위', () => {
-  const d = E.deckView(D, D.decks.find(x => x.name.includes('키아나')));
-  const o = { level: 6, hp: 70, owned: d.board.slice(0, 6), stars: { Qiyana: 2 }, items: d.core.find(c => c.id === 'Qiyana').items };
-  assert.equal(E.rankDecks(D, o)[0].deck.name, d.name);
+test('덱 찾기: 재료, 핵심 기물이 맞는 덱이 앞에 온다', () => {
+  const d = E.deckView(D, D.decks.find(x => x.name.includes('키아나 리롤'))), its = d.core.find(c => c.id === 'Qiyana').items;
+  const parts = its.flatMap(i => D.items.find(x => x.id === i).from), at = o => E.rankDecks(D, o).findIndex(x => x.deck.name === d.name);
+  assert.equal(at({ items: its, picks: ['Qiyana'] }), 0);
+  assert.equal(at({ components: parts, picks: ['Qiyana'] }), 0);
+  const x = E.rankDecks(D, { components: parts }).find(y => y.deck.name === d.name);
+  assert.equal(x.used, x.given);
+  assert.ok(x.craft.length === 3);
 });
-test('등장 확률은 0~1이고 코스트가 안 나오는 레벨이면 0', () => {
-  assert.equal(E.hitChance(D, 'Zeri', 5), 0);
-  const p = E.hitChance(D, 'Ahri', 8); assert.ok(p > 0.05 && p < 0.3, p);
+test('덱 찾기: 재료 하나만 있어도 쓰는 덱이 앞서고, 가진 수보다 많이 세지 않는다', () => {
+  for (const c of D.components) for (const x of E.rankDecks(D, { components: [c.id, c.id, c.id] })) assert.ok(x.used <= 3, c.id + x.deck.name);
+  const r = E.rankDecks(D, { components: ['BFSword'] });
+  assert.equal(r[0].used, 1);
+});
+test('덱 찾기: 아무것도 안 고르면 덱 성적만 남는다', () => {
+  for (const x of E.rankDecks(D, {})) assert.ok(x.used === 0 && (x.deck.aug ? x.score < 0 : x.score >= 0 && x.score <= 14), x.deck.name);
 });
 
 // ---- 배치판 ----
@@ -106,17 +106,17 @@ test('자동 배치: 전원 배치, 탱커는 앞, 원거리는 뒤, 아무무�
   assert.ok(at('Leona') < 7 && at('Ahri') >= 21 && at('Mel') >= 21);
   assert.ok(E.neighbors(at('Amumu')).every(n => !b[n]));
 });
-test('증강: 맞는 덱만 점수가 오르고 최대 8점', () => {
-  const run = augs => new Map(E.rankDecks(D, { level: 6, hp: 70, owned: ['Lucian'], augs }).map(x => [x.deck.name, x]));
+test('증강: 맞는 덱만 점수가 오르고 최대 12점', () => {
+  const run = augs => new Map(E.rankDecks(D, { picks: ['Lucian'], augs }).map(x => [x.deck.name, x]));
   const base = run([]), d = D.decks.find(x => !x.aug && x.augs && x.augs.length >= 3), after = run(d.augs.slice(0, 3));
-  assert.equal(after.get(d.name).score - base.get(d.name).score, 8);
+  assert.ok(Math.abs(after.get(d.name).score - base.get(d.name).score - 12) < 1e-9);
   for (const o of D.decks) if (!(o.augs || []).some(a => d.augs.slice(0, 3).includes(a)) && !o.needAug) assert.equal(after.get(o.name).score, base.get(o.name).score, o.name);
 });
 test('증강 전용 덱: 필요한 증강을 고르면 순위가 오른다', () => {
   const list = D.decks.filter(x => x.needAug);
   assert.ok(list.length >= 5);
   for (const d of list) {
-    const at = augs => E.rankDecks(D, { level: 6, hp: 70, owned: d.carry, augs }).findIndex(x => x.deck.name === d.name);
+    const at = augs => E.rankDecks(D, { picks: d.carry, augs }).findIndex(x => x.deck.name === d.name);
     assert.ok(at([d.needAug]) < at([]) || at([]) === 0, d.name);
   }
 });
@@ -136,15 +136,15 @@ test('좌우 반전을 두 번 하면 원래대로', () => {
   assert.deepEqual(E.mirror(E.mirror(b)), b);
 });
 test('배치 점검: 규칙 위반과 블라디미르 해금 배치를 알려준다', () => {
-  const m = (o, lv) => E.checkBoard(D, boardOf(o), lv).map(x => x.kind + x.text).join('\n');
-  assert.match(m({ 3: cell('Leona'), 21: cell('Lucian', 2, ['E:Jazz']) }, 2), /bad.*재즈/);
-  assert.match(m({ 0: cell('Ahri') }, 1), /warn원거리인 아리가/);
-  assert.doesNotMatch(m({ 0: cell('Smeech') }, 1), /원거리/);
-  assert.match(m({ 3: cell('Leona'), 21: cell('Ahri') }, 8), /블라디미르 해금 조건에 맞는/);
-  assert.match(m({ 3: cell('Leona'), 10: cell('Idol') }, 1), /bad지옥의 우상/);
+  const m = o => E.checkBoard(D, boardOf(o)).map(x => x.kind + x.text).join('\n');
+  assert.match(m({ 3: cell('Leona'), 21: cell('Lucian', 2, ['E:Jazz']) }), /bad.*재즈/);
+  assert.match(m({ 0: cell('Ahri') }), /warn원거리인 아리가/);
+  assert.doesNotMatch(m({ 0: cell('Smeech') }), /원거리/);
+  assert.match(m({ 3: cell('Leona'), 21: cell('Ahri'), 22: cell('Mel'), 23: cell('Jinx'), 24: cell('Lux'), 25: cell('Senna'), 26: cell('Zeri'), 27: cell('Alune') }), /블라디미르 해금 조건에 맞는/);
+  assert.match(m({ 3: cell('Leona'), 10: cell('Idol') }), /bad지옥의 우상/);
 });
 test('실제 덱 배치는 모두 규칙 위반이 없다', () => {
-  for (const r of D.decks) { const d = E.deckView(D, r); assert.deepEqual(E.checkBoard(D, d.cells, d.lv).filter(x => x.kind === 'bad'), [], d.name); }
+  for (const r of D.decks) { const d = E.deckView(D, r); assert.deepEqual(E.checkBoard(D, d.cells).filter(x => x.kind === 'bad'), [], d.name); }
 });
 test('팀 코드: 왕복 변환, 코드 없는 챔피언은 알림', () => {
   const ids = ['Jhin', 'Mel', 'Vladimir', 'Thresh', 'Smeech', 'Galio', 'KSante', 'Lucian', 'Nasus'];

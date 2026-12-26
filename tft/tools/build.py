@@ -353,7 +353,7 @@ def main(folder, today):
     decks = merge(c, woori, academy, brosgg, ninja, old, today)
     check(c, decks, sources, old)
     D = dict(patch=c.patch, updated=today, **{k: base[k] for k in ('champions', 'traits', 'items', 'components', 'emblems', 'unlocks')},
-             decks=decks, augments=sorted({a for d in decks for a in d.get('augs', []) + [d.get('needAug')] if a}), odds=base['odds'], props=base['props'])
+             decks=decks, augments=sorted({a for d in decks for a in d.get('augs', []) + [d.get('needAug')] if a}), props=base['props'])
     OUT.write_text(dump(D), encoding='utf8')
     print(c.patch, {k: len(v[0]) for k, v in sources.items()}, '->', len(decks), '덱, 증강', len(D['augments']))
     for n in sorted(set(c.notes)):

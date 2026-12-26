@@ -127,102 +127,52 @@
     return out.slice(0, o.limit || 8);
   }
 
-  // 상황 판단: 체력이 낮을수록 지금 가진 기물을, 높을수록 최종 완성도를 중시한다.
-  function urgency(hp) { return hp <= 25 ? 1 : hp <= 45 ? 0.7 : hp <= 65 ? 0.4 : 0.2; }
-
-  // odds[level][cost-1] = 상점 확률(%). 주어지면 뽑기 어려운 기물을 감점한다.
-  function recommend(data, o) {
-    const ix = index(data), u = urgency(o.hp === undefined ? 100 : o.hp), size = o.slots || o.level;
-    const stars = o.stars || {}, owned = new Set(o.owned || []), odds = o.odds && o.odds[o.level];
-    const value = c => {
-      let v = 1 + c.cost * 0.55;
-      if (owned.has(c.id)) v += 1.2 + 2.2 * u + ((stars[c.id] || 1) - 1) * (1.6 + c.cost * 0.4);
-      else {
-        v -= u * (0.6 + c.cost * 0.25);
-        if (odds) { const p = odds[c.cost - 1] || 0; v -= p <= 0 ? 4 : p < 5 ? 1.5 : p < 15 ? 0.6 : 0; }
-      }
-      return v;
-    };
-    const scorer = (us, ev) => {
-      let s = us.reduce((a, c) => a + value(c), 0);
-      for (const t of ev.traits) {
-        if (t.active) s += t.unique ? 0.6 : 1.1 + t.count * 0.55 + (t.tier - 1) * 0.9;
-        else if (slotsOf(us) < size && t.next) s += 0.5 * t.count / t.next;
-      }
-      const front = us.filter(c => c.role === 'tank').length, back = us.filter(c => c.role === 'carry').length;
-      if (us.some(c => c.role)) s -= 1.5 * Math.max(0, Math.floor(us.length / 3) - front) + 1.5 * Math.max(0, Math.floor(us.length / 4) - back);
-      return s;
-    };
-    const must = pickMust(ix, o.must, size);
-    const boards = beam(ix, poolFor(data, o), must, size, o, scorer, o.width || 150);
-    // 거의 같은 보드만 나열되지 않도록 2명 이상 다른 것만 고른다.
-    const picked = [];
-    for (const b of boards) {
-      if (picked.every(p => b.units.filter(x => !p.units.includes(x)).length >= Math.min(2, size - must.length))) picked.push(b);
-      if (picked.length >= (o.limit || 5)) break;
-    }
-    return picked.map(b => ({
-      units: b.units.map(x => x.id), score: b.score,
-      traits: b.ev.traits, emblems: b.ev.assigned, missing: b.units.filter(x => !owned.has(x.id)).map(x => x.id)
-    }));
-  }
-
-  // 메타 덱 매칭. 겹치는 기물·아이템·상징, 도달 레벨, 체력을 합산해 0~100점으로 만든다.
+  // 메타 덱 매칭. 고른 재료, 완성 아이템, 핵심 기물, 증강, 상징이 덱과 얼마나 맞는지로 순서를 매긴다.
+  // 아무것도 고르지 않으면 덱 자체의 성적(평균 등수나 티어)만 남는다. score는 정렬용이라 화면에 보이지 않는다.
   function rankDecks(data, o) {
-    const ix = index(data), stars = o.stars || {}, owned = new Set(o.owned || []), hp = o.hp === undefined ? 100 : o.hp;
-    const level = o.level || 5, tierPt = { S: 14, A: 10, B: 6, C: 2, X: 0 };
-    const picked = new Set(o.augs || []);
+    const items = o.items || [], components = o.components || [], picks = o.picks || [], emblems = o.emblems || [], augs = new Set(o.augs || []);
+    const recipe = new Map(data.items.map(i => [i.id, i.from])), tierPt = { S: 14, A: 10, B: 6, C: 2, X: 0 };
     // 평균 등수가 있으면 티어 대신 쓴다(3.7등 14점, 4.5등 2점). 드문 덱(픽률 1% 미만)이나 픽률을 모르는 통계는 절반만 반영.
     const metaPt = d => {
-      const t = tierPt[d.tier] || 0;
-      const st = d.stats && d.stats[0];
+      const t = tierPt[d.tier] || 0, st = d.stats && d.stats[0];
       if (!st) return t;
       const a = Math.max(0, Math.min(14, 14 - (st.avg - 3.7) * 15));
       return st.pick >= 1 ? a : (a + t) / 2;
     };
+    const take = (list, x) => { const k = list.indexOf(x); if (k < 0) return false; list.splice(k, 1); return true; };
     return data.decks.map(raw => {
-      const d = deckView(data, raw);
-      const have = d.board.filter(id => owned.has(id)), core = new Set(d.core.map(c => c.id));
-      const w = id => (core.has(id) ? 2 : 1) * (1 + 0.25 * ((stars[id] || 1) - 1));
-      const total = d.board.reduce((s, id) => s + (core.has(id) ? 2 : 1), 0);
-      const unitPt = owned.size ? Math.min(1, have.reduce((s, id) => s + w(id), 0) / Math.min(total, owned.size * 1.4 + 1)) : 0;
-      // 아이템은 코어가 요구하는 개수만큼만 인정. 재료로 만들 수 있으면 0.6점.
-      const need = d.core.flatMap(c => c.items.map(i => ({ item: i, unit: c.id })));
-      const bag = (o.items || []).slice(), parts = (o.components || []).slice(), itemHits = [], craft = [];
-      for (const n of need) { const k = bag.indexOf(n.item); if (k >= 0) { bag.splice(k, 1); itemHits.push(n); n.hit = true; } }
+      const d = deckView(data, raw), carry = new Set(d.carry), core = new Set(d.core.map(c => c.id));
+      // 주력 딜러의 아이템부터 맞춘다. 딜러 아이템은 1, 나머지는 0.7로 친다.
+      const need = d.core.flatMap(c => c.items.map(i => ({ item: i, unit: c.id, w: carry.has(c.id) ? 1 : 0.7 }))).sort((a, b) => b.w - a.w);
+      const bag = items.slice(), parts = components.slice(), itemHits = [], craft = [], partHits = [];
+      for (const n of need) if (take(bag, n.item)) { itemHits.push(n); n.done = true; }
       for (const n of need) {
-        const r = !n.hit && data.items.find(i => i.id === n.item);
-        if (!r) continue;
-        const p = parts.slice(), a = p.indexOf(r.from[0]); if (a < 0) continue; p.splice(a, 1);
-        const b = p.indexOf(r.from[1]); if (b < 0) continue; p.splice(b, 1);
-        parts.length = 0; parts.push(...p); craft.push(n);
+        const f = !n.done && recipe.get(n.item);
+        if (!f) continue;
+        const left = parts.slice();
+        if (take(left, f[0]) && take(left, f[1])) { parts.length = 0; parts.push(...left); craft.push(n); n.done = true; }
       }
-      const itemMax = (o.items || []).length + Math.floor((o.components || []).length / 2);
-      const itemPt = itemMax ? Math.min(1, (itemHits.length + craft.length * 0.6) / Math.min(itemMax, need.length || 1)) : 0;
-      const ev = cellTraits(data, d.cells);
-      const deckTraits = new Set(ev.traits.filter(t => t.active && !t.unique).map(t => t.id));
-      const emb = (o.emblems || []).filter(t => deckTraits.has(t));
-      let fit = 12;                                       // 레벨·체력 적합도
-      const gap = d.lv - level;
-      if (d.reroll) fit -= gap < 0 ? Math.min(10, -gap * 4) : 0;
-      if (gap > 0) fit -= gap * (hp <= 30 ? 5 : hp <= 50 ? 3 : 1);
-      if (hp <= 30 && d.lv >= 9 && level < 8) fit -= 6;
-      const locked = d.board.filter(id => { const c = ix.champs.get(id); return c.locked && !owned.has(id); });
-      fit -= Math.min(5, locked.length * (hp <= 40 ? 1.5 : 0.7));
-      // 증강: 추천 증강과 겹치면 개당 4점(최대 8점). 증강 전용 덱은 필요한 증강이 없으면 감점한다.
-      const augHits = (d.augs || []).filter(a => picked.has(a)), augOk = !!d.needAug && picked.has(d.needAug);
-      const augPt = d.aug ? (augOk ? 10 : -8) : Math.min(8, augHits.length * 4);
-      const score = unitPt * 44 + itemPt * 22 + Math.min(8, emb.length * 5) + metaPt(d) + fit + augPt;
-      return { deck: d, score: Math.max(0, Math.min(100, Math.round(score))), have, missing: d.board.filter(id => !owned.has(id)), itemHits, craft, augHits, augOk, emblems: emb, locked, gap, traits: ev.traits };
+      // 짝이 없는 재료도 남은 추천 아이템의 재료라면 일부 인정한다.
+      for (const n of need) {
+        const f = !n.done && recipe.get(n.item), p = f && f.find(x => parts.includes(x));
+        if (p) { take(parts, p); partHits.push({ ...n, part: p }); n.done = true; }
+      }
+      const sum = (l, k) => l.reduce((s, n) => s + n.w * k, 0), size = items.length + components.length / 2;
+      const itemPt = size ? (sum(itemHits, 1) + sum(craft, 0.9) + sum(partHits, 0.35)) / size : 0;
+      const early = new Set([...(d.early || []), ...Object.values(d.boards || {}).flat()]);
+      const unitHits = picks.filter(id => d.board.includes(id)), earlyHits = picks.filter(id => !d.board.includes(id) && early.has(id));
+      const unitPt = picks.length ? (unitHits.reduce((s, id) => s + (carry.has(id) ? 1 : core.has(id) ? 0.8 : 0.5), 0) + earlyHits.length * 0.2) / picks.length : 0;
+      const ev = cellTraits(data, d.cells), active = new Set(ev.traits.filter(t => t.active && !t.unique).map(t => t.id));
+      const embHits = emblems.filter(t => active.has(t));
+      // 증강 전용 덱은 필요한 증강이 있을 때만 올린다.
+      const augHits = [...augs].filter(a => a === d.needAug || (d.augs || []).includes(a)), augOk = !!d.needAug && augs.has(d.needAug);
+      const augPt = d.aug ? (augOk ? 20 : -20) : Math.min(12, augHits.length * 6);
+      return {
+        deck: d, score: itemPt * 45 + unitPt * 30 + augPt + Math.min(10, embHits.length * 6) + metaPt(d), traits: ev.traits,
+        itemHits, craft, partHits, unitHits, earlyHits, embHits, augHits, augOk,
+        used: itemHits.length + craft.length * 2 + partHits.length, given: items.length + components.length
+      };
     }).sort((a, b) => b.score - a.score);
-  }
-
-  // 새로고침 1회(5칸)에 특정 기물이 한 번 이상 나올 확률. 남들이 가져간 수는 반영하지 않는다.
-  function hitChance(data, id, level, unlocked) {
-    const c = data.champions.find(x => x.id === id), odds = data.odds[level], ok = new Set(unlocked || []);
-    if (!c || !odds || !odds[c.cost - 1]) return 0;
-    const n = data.champions.filter(x => x.cost === c.cost && (!x.locked || x.id === id || ok.has(x.id))).length;
-    return 1 - Math.pow(1 - odds[c.cost - 1] / 100 / n, 5);
   }
 
   // 해금 조건 진행도 {now, need}. 보유 기물로 셀 수 없는 조건은 null.
@@ -300,7 +250,7 @@
   const josa = (w, a, b) => { const k = w.charCodeAt(w.length - 1) - 0xac00; return w + (k >= 0 && k < 11172 && k % 28 ? a : b); };
 
   // 배치 점검. kind: bad(규칙 위반) | warn(고치면 좋은 점) | info(참고)
-  function checkBoard(data, cells, level) {
+  function checkBoard(data, cells) {
     const ix = index(data), out = [], at = [];
     const add = (kind, text) => out.push({ kind, text });
     cells.forEach((u, i) => { const c = u && ix.champs.get(u.id); if (c) at.push({ u, c, i }); });
@@ -308,8 +258,7 @@
     const used = at.reduce((s, x) => s + (x.c.slots || 1), 0), has = id => at.find(x => x.c.id === id);
     const act = new Map(cellTraits(data, cells).traits.filter(t => t.active).map(t => [t.id, t]));
     const front = at.filter(x => ROW(x.i) < 2);
-    if (used > level) add('info', `지금 ${level}레벨보다 ${used - level}칸 많아요. 완성 보드로 참고하거나 ${used - level}칸을 줄이세요.`);
-    if (used < level) add('info', `${level - used}칸이 비어 있어요.`);
+    if (used > 10) add('info', `${used}칸을 쓰는 보드예요. 10레벨에서도 전략가 아이템이나 증강이 있어야 해요.`);
     if (has('Akali') && has('AkaliAP')) add('bad', '두 아칼리는 한 게임에서 함께 해금할 수 없어요.');
     const seen = new Set();
     for (const { c } of at) { if (seen.has(c.id)) add('warn', `${josa(c.name, '이', '가')} 둘이에요. 특성은 한 명으로만 세요.`); seen.add(c.id); }
@@ -319,7 +268,7 @@
     const am = has('Amumu');
     if (am) { const n = neighbors(am.i).filter(k => cells[k]); add(n.length ? 'warn' : 'info', n.length ? '아무무 옆에 아군이 있어 이모코어(방어력, 마법 저항력)가 꺼져요.' : '아무무가 떨어져 있어 이모코어가 켜져요.'); }
     if (act.has('Choreographer')) add('info', `안무가: 앞 두 줄 ${front.length}명은 보호막, 나머지 ${at.length - front.length}명은 피해 증폭을 받아요.`);
-    if (!has('Vladimir') && level >= 8) add('info', front.length === 1 ? '앞 두 줄에 1명뿐이라 블라디미르 해금 조건에 맞는 배치예요.' : `블라디미르를 해금하려면 앞 두 줄에 1명만 두세요(지금 ${front.length}명).`);
+    if (!has('Vladimir') && used >= 8) add('info', front.length === 1 ? '앞 두 줄에 1명뿐이라 블라디미르 해금 조건에 맞는 배치예요.' : `블라디미르를 해금하려면 앞 두 줄에 1명만 두세요(지금 ${front.length}명).`);
     const tf = has('TwistedFate');
     if (tf) { const n = neighbors(tf.i).map(k => cells[k]).filter(u => u && ix.champs.has(u.id)); add('info', n.length ? `탱고 파트너 후보: ${n.map(u => ix.champs.get(u.id).name).join(', ')} (가장 가까운 아군)` : '트위스티드 페이트 옆에 탱고 파트너로 쓸 딜러를 붙이세요.'); }
     for (const p of data.props || []) {
@@ -347,5 +296,5 @@
     return m[1].toLowerCase().match(/.{3}/g).filter(x => x !== '000').map(x => (data.champions.find(c => c.code === x) || {}).id).filter(Boolean);
   }
 
-  return { neighbors, propOf, cellTraits, autoPlace, deckView, mirror, checkBoard, teamCode, parseCode, rankDecks, hitChance, unlockProgress, slotsOf, index, evaluate, assignEmblems, solveUnlock, recommend, urgency };
+  return { neighbors, propOf, cellTraits, autoPlace, deckView, mirror, checkBoard, teamCode, parseCode, rankDecks, unlockProgress, slotsOf, index, evaluate, assignEmblems, solveUnlock };
 });

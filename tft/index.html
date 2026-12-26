@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>롤체 작전실</title>
-<meta name="claude:search" content="롤토체스(TFT) 시즌 19 도우미. 보유 챔피언, 아이템, 상징, 증강, 레벨, 체력, 골드를 고르면 메타 덱과 지금 세울 보드를 추천하고, 육각 배치판에 끌어다 놓아 배치를 짜고 점검하고, 스미치 해금용 9특성 조합을 계산하며, 해금 챔피언 조건의 진행도를 보여준다. 짙은 청록색 무대 배경의 팀 빌더 겸 계산기.">
-<meta name="description" content="롤토체스 시즌 19 덱 추천, 배치판, 스미치 해금 계산기, 해금 조건 진행도">
+<meta name="claude:search" content="롤토체스(TFT) 시즌 19 도우미. 아이템 재료, 증강, 상징, 핵심 기물을 고르면 맞는 메타 덱을 찾아 운영 순서와 배치를 보여주고, 육각 배치판에 끌어다 놓아 배치를 짜고 점검하고, 스미치 해금용 9특성 조합을 계산하며, 해금 챔피언 조건의 진행도를 보여준다. 짙은 청록색 무대 배경의 팀 빌더 겸 계산기.">
+<meta name="description" content="롤토체스 시즌 19 덱 찾기, 운영 순서, 배치판, 스미치 해금 계산기">
 <meta name="theme-color" content="#0a2326">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -22,22 +22,11 @@ small,.s{font-size:13px;color:var(--dim)}
 header{background:var(--deep);padding:20px 0 16px}
 header .w{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 h1{font-size:36px}
-.now{background:var(--hot);color:#1d0502}
-.now .w{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding-block:12px}
-.now label,.now .f{display:flex;align-items:center;gap:10px;font-weight:700}
-.now input[type=range]{width:min(200px,38vw);height:44px;accent-color:#1d0502}
-.now .num{font-size:26px;min-width:2ch;text-align:right}
-.now input[type=number]{width:76px;height:44px;background:#1d0502;color:var(--ink);border:0;border-radius:8px;padding:0 10px;font-size:18px}
-.lv{display:flex}.lv button{width:38px;height:44px;border:0;background:#1d050222;font-weight:700}
-.lv button:first-child{border-radius:8px 0 0 8px}.lv button:last-child{border-radius:0 8px 8px 0}
-.lv button[aria-pressed=true]{background:#1d0502;color:var(--sun)}
-.advice{flex:1 1 260px;font-weight:500;font-size:15px}
 main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px}main.w{padding-block:24px 64px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .btn{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-weight:500}
 .btn[aria-pressed=true]{background:var(--sun);color:#2a2100;border-color:var(--sun)}
 .note{background:var(--panel);padding:10px 12px;border-radius:8px;font-size:14px;margin-bottom:12px}
-#q{width:100%;height:44px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:0 12px;margin-bottom:12px}
 .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px 6px;margin-bottom:14px}
 .u{position:relative;border:0;background:none;padding:0;text-align:center;font-size:13px;line-height:1.2;width:100%}
 .u img{display:block;width:100%;max-width:60px;aspect-ratio:1;margin:0 auto 3px;border:3px solid var(--c);border-radius:8px;background:var(--deep)}
@@ -73,7 +62,7 @@ ul{padding-left:18px;margin-top:10px;font-size:15px}
 .ul .u span{display:none}.ul .m{height:8px;background:var(--deep);border-radius:4px;margin-top:6px;overflow:hidden}.ul .m i{display:block;height:100%;background:var(--sun)}
 .ul.done{background:var(--lift);margin-inline:-10px;padding-inline:10px;border-radius:8px}
 #jump{display:none;position:fixed;z-index:5;inset:auto 0 0;background:var(--deep);padding:8px 16px max(8px,env(safe-area-inset-bottom));gap:8px}#jump a{flex:1;min-height:44px;display:grid;place-items:center;border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:700}#jump a+a{background:var(--sun);color:#2a2100}
-main.place{grid-template-columns:minmax(0,1fr)}main.place #mine,main.place~#jump{display:none}
+main.solo{grid-template-columns:minmax(0,1fr)}main.solo #mine,main.solo~#jump{display:none}
 .pl{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
 .hexes{background:var(--deep);border-radius:12px;padding:14px 10px 18px;touch-action:none;user-select:none;-webkit-user-select:none}
 .hr{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));margin-top:-2.4%}
@@ -97,30 +86,30 @@ main.place{grid-template-columns:minmax(0,1fr)}main.place #mine,main.place~#jump
 h4{margin:16px 0 4px;font-size:15px}.dt{margin-top:12px}.th{margin:18px 0 10px;font-size:26px}.up{background:var(--sun);color:#2a2100;font:700 13px 'IBM Plex Sans KR',sans-serif;padding:3px 8px;border-radius:6px;vertical-align:middle}
 .st{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}.st li{background:var(--deep);border-radius:8px;padding:6px 10px;font-size:14px}.st b{color:var(--sun)}.st em{font-style:normal;font-weight:700;background:var(--hot);color:#1d0502;border-radius:5px;padding:0 6px}
 .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin:4px 0 10px}
+.dk{display:grid;grid-template-columns:minmax(0,1fr) 48px;background:var(--panel);border-radius:12px;margin-bottom:10px;overflow:hidden}.dk.best{background:var(--lift)}
+.dk>button{border:0;background:none;text-align:left;padding:14px 0 14px 16px}.fav{font-size:24px;color:var(--dim)}.dk>.fav{padding:0;text-align:center}.fav[aria-pressed=true]{color:var(--sun)}
+.dk h3{font-size:21px}.why{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.why span{background:var(--sun);color:#2a2100;font-size:14px;font-weight:700;border-radius:6px;padding:2px 9px}
+.fc{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.fc img{width:38px;height:38px;border:2px solid var(--c);border-radius:7px}.fc img.got{outline:3px solid var(--sun)}
+.dk .core{margin-top:8px}.core img.pt1{opacity:1;outline:2px dotted var(--ink)}
+.dh{display:flex;align-items:flex-start;gap:12px;margin:4px 0 14px}.dh div{flex:1}.dh h2{font-size:30px}
+.dg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 28px;align-items:start}.dg .hexes{max-width:620px}.dg h4{font-size:17px;margin-top:20px}.dg section>h4:first-child{margin-top:0}
+.ro .hx{cursor:default}@media(max-width:860px){.dg{grid-template-columns:minmax(0,1fr)}.dg h4{margin-top:16px}}
 footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim)}footer a{color:var(--ink)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:18px}h1{font-size:32px}main.w{padding-top:16px}#jump{display:flex}footer{padding-bottom:96px}}
 </style>
 </head>
 <body>
 <header><div class="w"><h1>롤체 작전실</h1><small id="ver"></small></div></header>
-<section class="now" aria-label="현재 상황"><div class="w">
- <div class="f"><span id="lvl">레벨</span><div class="lv" id="lv" role="group" aria-labelledby="lvl"></div></div>
- <label>체력 <input type="range" id="hp" min="1" max="100"><span class="num" id="hpv"></span></label>
- <label>골드 <input type="number" id="gold" min="0" max="999" inputmode="numeric"></label>
- <p class="advice" id="advice" aria-live="polite"></p>
-</div></section>
 <main class="w">
-<section id="mine" aria-label="내 기물과 아이템">
- <div class="bar"><h2>내 기물</h2><button class="btn" id="reset">전부 비우기</button></div>
- <p class="note" id="ex" hidden>예시로 채워 둔 상태예요. 전부 비우기를 누르고 내 게임 상황을 넣으세요.</p>
- <p class="s" style="margin-bottom:8px">누를 때마다 1성, 2성, 3성, 해제 순으로 바뀝니다.</p>
- <input id="q" type="search" placeholder="챔피언이나 특성 검색 (예: 재즈)" aria-label="챔피언이나 특성 검색">
- <div id="pool"></div>
- <details open><summary>상징 <small id="ne"></small></summary><div class="its" id="embs"></div></details>
+<section id="mine" aria-label="내가 가진 것">
+ <div class="bar"><h2>내가 가진 것</h2><button class="btn" id="reset">비우기</button></div>
+ <p class="s">가진 것만 누르세요. 비워 두면 티어표가 나옵니다.</p>
+ <details open><summary>아이템 재료 <small id="nc"></small></summary><div class="its" id="comps"></div></details>
  <details open><summary>증강 <small id="na"></small></summary><input id="aq" class="fld" style="width:100%;margin-bottom:8px" type="search" placeholder="증강 이름 검색 (예: 왕관)" aria-label="증강 검색"><div class="its" id="augs"></div></details>
- <details><summary>재료 아이템 <small id="nc"></small></summary><div class="its" id="comps"></div></details>
  <details><summary>완성 아이템 <small id="ni"></small></summary><div class="its" id="items"></div></details>
- <p class="s">아이템과 상징은 누르면 1개씩 늘고, 3개 다음에는 0개가 됩니다.</p>
+ <details><summary>상징 <small id="ne"></small></summary><div class="its" id="embs"></div></details>
+ <details id="pd"><summary>핵심 기물 <small id="np"></small></summary><p class="s" style="margin-bottom:8px">일찍 2성이 됐거나 밀고 싶은 기물만 3명까지 고르세요.</p><input id="q" class="fld" style="width:100%;margin-bottom:12px" type="search" placeholder="챔피언이나 특성 검색 (예: 재즈)" aria-label="챔피언이나 특성 검색"><div id="pool"></div></details>
+ <p class="s">재료, 아이템, 상징은 누르면 1개씩 늘고 3개 다음에는 0개가 됩니다.</p>
 </section>
 <section id="result" aria-label="추천 결과">
  <nav role="tablist" id="tabs"></nav>
@@ -128,7 +117,7 @@ footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim
 </section>
 </main>
 <div id="msg" role="status"></div>
-<div id="jump"><a href="#mine">내 기물 고르기</a><a href="#result">추천 보기</a></div>
+<div id="jump"><a href="#mine">가진 것 고르기</a><a href="#result">맞는 덱 보기</a></div>
 <footer><div class="w"><p id="src"></p></div></footer>
 <script src="data.js"></script>
 <script src="engine.js"></script>
@@ -137,127 +126,124 @@ footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim
 const D=TFTData,E=TFTEngine,ix=E.index(D),$=id=>document.getElementById(id),C=id=>ix.champs.get(id),T=id=>ix.traits.get(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const IT=new Map([...D.items,...D.components].map(i=>[i.id,i])),UL=new Map(D.unlocks.map(u=>[u.id,u]));
-const KEY='tft19-state',blank=()=>({level:7,hp:100,gold:30,stars:{},items:{},comps:{},embs:{},tab:'deck',must:[],ban:[],allow:false,ex:false,augs:[],cells:Array(28).fill(null),saved:[],kind:'all',sort:'fit',more:false});
-const example=()=>({...blank(),level:7,hp:58,gold:42,stars:{Lucian:2,Galio:1,Bard:1,KSante:2,Jax:2,Mel:1},items:{SpearOfShojin:1},comps:{BFSword:1,ChainVest:1},embs:{Slayer:1},ex:true});
-let S;try{S={...blank(),...JSON.parse(localStorage.getItem(KEY))};if(!localStorage.getItem(KEY))S=example()}catch(e){S=example()}
-for(const k of Object.keys(S.stars))if(!C(k))delete S.stars[k];
+const KEY='tft19-state',blank=()=>({picks:[],items:{},comps:{},embs:{},augs:[],tab:'deck',deck:null,fav:[],must:[],ban:[],allow:false,size:9,cells:Array(28).fill(null),saved:[],kind:'all',sort:'fit',more:false});
+let S=blank();
+try{const o=JSON.parse(localStorage.getItem(KEY))||{};
+ // 이전 버전의 예시 입력은 버리고, 저장한 배치와 직접 고른 것은 이어 쓴다.
+ if(o.ex)for(const k of ['items','comps','embs'])delete o[k];
+ for(const k of Object.keys(S))if(o[k]!==undefined)S[k]=o[k]}catch(e){}
+S.picks=S.picks.filter(C).slice(0,3);S.fav=S.fav.filter(n=>D.decks.some(d=>d.name===n));S.augs=S.augs.filter(a=>D.augments.includes(a)).slice(0,3);
+if(!D.decks.some(d=>d.name===S.deck))S.deck=null;
+if(!['fit','avg','tier'].includes(S.sort))S.sort='fit';
+if(!['deck','place','unlock'].includes(S.tab))S.tab=S.tab==='smeech'?'unlock':'deck';
 if(!Array.isArray(S.cells)||S.cells.length!==28)S.cells=Array(28).fill(null);
-if(!['fit','avg','tier'].includes(S.sort))S.sort='fit';S.augs=S.augs.filter(a=>D.augments.includes(a)).slice(0,3);
 const DK=new Map(D.decks.map(d=>[d.name,E.deckView(D,d)])),inm=x=>x.startsWith('E:')?T(x.slice(2)).name+' 상징':IT.get(x).name;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const bag=o=>Object.entries(o).flatMap(([k,n])=>Array(n).fill(k)),sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-const opts=x=>({level:S.level,hp:S.hp,gold:S.gold,owned:Object.keys(S.stars),stars:S.stars,items:bag(S.items),components:bag(S.comps),emblems:bag(S.embs),augs:S.augs,odds:D.odds,...x});
-const own=id=>id in S.stars,pct=p=>p<=0?'0%':p<.01?'1% 미만':Math.round(p*100)+'%';
+const opts=()=>({items:bag(S.items),components:bag(S.comps),emblems:bag(S.embs),augs:S.augs,picks:S.picks});
+const any=()=>S.picks.length||S.augs.length||sum(S.items)||sum(S.comps)||sum(S.embs);
+const own=id=>S.picks.includes(id);
 const unit=(id,x={})=>{const c=C(id);return `<button class="u ${x.cls||''}" style="--c:var(--c${c.cost})" ${x.act||'tabindex="-1"'} title="${esc(c.name+' · '+c.cost+'코스트 · '+c.traits.map(t=>T(t).name).join(', '))}"><img src="img/c/${id}.webp" alt="" loading="lazy" width="60" height="60">${x.tag?`<i>${x.tag}</i>`:''}${x.sub?`<b>${x.sub}</b>`:''}<span>${esc(c.name)}</span></button>`};
 const chips=tr=>`<div class="tr">${tr.filter(t=>t.active).map(t=>`<span class="${t.unique?'q':'a'}">${esc(t.name)} ${t.unique?'고유':t.count+(t.byStar?'성':'')}</span>`).join('')}</div>`;
 const embLine=(a,tr)=>a.filter(e=>e.unit&&tr.some(t=>t.id===e.trait&&t.active)).map(e=>`${T(e.trait).name} 상징은 ${C(e.unit).name}에게`).join(', ');
 const lockNote=ids=>{const l=ids.filter(i=>UL.has(i)&&C(i).locked&&!own(i));return l.length?`<ul>${l.map(i=>`<li><b>${esc(C(i).name)} 해금</b> ${UL.get(i).lv?UL.get(i).lv+'레벨 이상, ':''}${esc(UL.get(i).text)}</li>`).join('')}</ul>`:''};
 
-function advice(){
- const {hp,gold,level}=S;
- if(hp<=25)return '한두 번 지면 끝날 수 있어요. 이자를 포기하고 지금 보드를 강화하세요.';
- if(hp<=45)return level<8?`골드를 써서 전력을 올릴 때예요. ${gold>=40?'레벨업과 새로고침을 모두 노려볼 만해요.':'2성부터 맞추세요.'}`:'4코스트 2성을 맞춰 체력을 지키세요.';
- if(gold>=50)return level<8?'최대 이자 구간이에요. 50골드를 넘는 돈은 레벨업이나 리롤에 쓰세요.':'9레벨을 노리기 좋아요. 9특성이면 스미치도 가능해요.';
- return '체력에 여유가 있어요. 이자를 모으면서 덱 방향을 정하세요.';
-}
+const embBtns=()=>D.emblems.map(e=>`<button class="emb ${S.embs[e.trait]?'on':''}" data-bag="embs" data-id="${e.trait}" title="${e.from?e.from.map(f=>IT.get(f).name).join(' + '):'조합 불가'}">${esc(T(e.trait).name)}${S.embs[e.trait]?' ×'+S.embs[e.trait]:''}</button>`).join('');
 function drawInput(){
- $('lv').innerHTML=[3,4,5,6,7,8,9,10].map(n=>`<button data-lv="${n}" aria-pressed="${S.level===n}">${n}</button>`).join('');
- $('hp').value=S.hp;$('hpv').textContent=S.hp;if(document.activeElement!==$('gold'))$('gold').value=S.gold;
- $('advice').textContent=advice();$('ex').hidden=!S.ex;
  const q=$('q').value.trim().toLowerCase(),hit=c=>!q||(c.name+' '+c.traits.map(t=>T(t).name).join(' ')).toLowerCase().includes(q);
- $('pool').innerHTML=[1,2,3,4,5,7].map(n=>{const l=D.champions.filter(c=>c.cost===n&&hit(c));return l.length?`<p class="s">${n}코스트</p><div class="pool">${l.map(c=>unit(c.id,{cls:own(c.id)?'on':'',tag:own(c.id)?'★'.repeat(S.stars[c.id]):'',act:`data-own="${c.id}" aria-label="${esc(c.name)} ${own(c.id)?S.stars[c.id]+'성 보유':'없음'}"`})).join('')}</div>`:''}).join('')||'<p class="note">검색 결과가 없어요.</p>';
+ $('pool').innerHTML=[1,2,3,4,5,7].map(n=>{const l=D.champions.filter(c=>c.cost===n&&hit(c));return l.length?`<p class="s">${n}코스트</p><div class="pool">${l.map(c=>unit(c.id,{cls:own(c.id)?'on':'',tag:own(c.id)?'선택':'',act:`data-own="${c.id}" aria-pressed="${own(c.id)}"`})).join('')}</div>`:''}).join('')||'<p class="note">검색 결과가 없어요.</p>';
  const ico=(l,o,k)=>l.map(i=>`<button class="it ${o[i.id]?'on':''}" data-bag="${k}" data-id="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)} ${o[i.id]||0}개"><img src="img/i/${i.id}.webp" alt="" loading="lazy">${o[i.id]?`<em>${o[i.id]}</em>`:''}</button>`).join('');
  $('items').innerHTML=ico(D.items,S.items,'items');$('comps').innerHTML=ico(D.components,S.comps,'comps');
- $('embs').innerHTML=D.emblems.map(e=>`<button class="emb ${S.embs[e.trait]?'on':''}" data-bag="embs" data-id="${e.trait}" title="${e.from?e.from.map(f=>IT.get(f).name).join(' + '):'조합 불가'}">${esc(T(e.trait).name)}${S.embs[e.trait]?' ×'+S.embs[e.trait]:''}</button>`).join('');
- $('ni').textContent=sum(S.items)||'';$('nc').textContent=sum(S.comps)||'';$('ne').textContent=sum(S.embs)||'';drawAug();
+ $('embs').innerHTML=embBtns();
+ $('ni').textContent=sum(S.items)||'';$('nc').textContent=sum(S.comps)||'';$('ne').textContent=sum(S.embs)||'';$('np').textContent=S.picks.map(i=>C(i).name).join(', ');drawAug();
 }
-const opened=new Set();
 // 출처에 레벨업 시점이 없는 덱에 쓰는 유형별 일반 순서.
 const plan=d=>d.reroll?[`${d.lv}레벨에서 멈추고 50골드를 넘는 돈으로만 새로고침`,'핵심 기물 3성을 맞춘 뒤 레벨업']:d.lv<=8?['3-2에 6레벨, 3-5~3-6에 7레벨','4-2에 8레벨을 가고 핵심 기물 2성까지 새로고침']:['3-2에 6레벨, 3-5~3-6에 7레벨, 4-2에 8레벨','5-1~5-3에 9레벨을 가고 5코스트를 찾기'];
-function detail(d){
+function detail(){
+ const d=DK.get(S.deck),x=E.rankDecks(D,opts()).find(x=>x.deck.name===d.name),m=marks(x);
  const b=Object.entries(d.boards||{}).filter(([l])=>+l<=Math.max(d.lv,8)).reduce((a,[l,ids])=>{const p=a.at(-1);if(p&&p[1].join()===ids.join())p[0]=p[0].split('~')[0]+'~'+l;else a.push([l,ids]);return a},[]),mini=ids=>`<div class="mini">${ids.map(id=>unit(id,{cls:own(id)?'got':''})).join('')}</div>`;
- return `<h4>운영 순서${d.steps?'':' <small>일반 가이드</small>'}</h4>${d.steps?`<ol class="st">${d.steps.map(([a,l,r])=>`<li><b>${a}</b> ${l}레벨${r?' <em>리롤</em>':''}</li>`).join('')}</ol>`:`<ul>${plan(d).map(x=>`<li>${x}</li>`).join('')}</ul><p class="s">이 덱의 정확한 레벨업 시점은 출처에 없어 비슷한 유형의 순서를 적었어요.</p>`}
+ const emb=d.units.flatMap(u=>u[3].filter(k=>k.startsWith('E:')).map(k=>`${T(k.slice(2)).name} 상징은 ${C(u[0]).name}에게`)),on=S.fav.includes(d.name);
+ return `<button class="btn" data-back>← 덱 목록</button><div class="dh" style="margin-top:14px"><div><h2>${esc(d.name)}</h2><p class="s" style="margin-top:6px">${sub(d)}</p>${stat(d)}</div><button class="btn fav" data-fav="${esc(d.name)}" aria-pressed="${on}" aria-label="즐겨찾기">${on?'★':'☆'}</button></div>
+ ${d.aug?`<p class="note">${d.needAug?`<b>${esc(d.needAug)}</b> 증강이 있어야 하는 덱이에요.`:'특정 증강이 필요한 덱이에요. 어떤 증강인지는 출처에서 확인하지 못했어요.'}</p>`:''}
+ <div class="dg"><section><h4>운영 순서${d.steps?'':' <small>일반 가이드</small>'}</h4>${d.steps?`<ol class="st">${d.steps.map(([a,l,r])=>`<li><b>${a}</b> ${l}레벨${r?' <em>리롤</em>':''}</li>`).join('')}</ol>`:`<ul>${plan(d).map(x=>`<li>${x}</li>`).join('')}</ul><p class="s">이 덱의 정확한 레벨업 시점은 출처에 없어 비슷한 유형의 순서를 적었어요.</p>`}
+ <h4>완성 배치</h4><div class="hexes ro"><div class="side"><span>적 방향</span></div>${grid(d.cells,true)}</div>${d.units.some(u=>u[1]<0)?'<p class="s" style="margin-top:6px">출처에 위치가 없어 자동으로 놓은 배치예요.</p>':''}
+ <div style="margin-top:12px">${chips(x.traits)}</div><div class="opts"><button class="btn" data-open="${esc(d.name)}">배치판에서 고치기</button><button class="btn" data-code="${d.board.join()}">팀 코드 복사</button></div></section>
+ <section><h4>추천 아이템</h4>${core(d.core,m)}${emb.length?`<ul>${emb.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
  ${b.length?`<h4>레벨별 보드</h4>${b.map(([l,ids])=>`<p class="s">${l}레벨</p>${mini(ids)}`).join('')}`:d.early?.length?`<h4>초반 보드</h4>${mini([...new Set(d.early)])}`:''}
- <h4>추천 증강</h4>${d.augs?.length?`<div class="opts">${d.augs.map(a=>`<button class="emb ${S.augs.includes(a)?'on':''}" data-aug="${esc(a)}">${esc(a)}</button>`).join('')}</div><p class="s">누르면 내 증강에 넣거나 뺍니다.</p>`:'<p class="s">증강 정보 없음</p>'}
- <h4>통계</h4>${d.stats?d.stats.map(s=>`<p class="s"><b>${esc(s.src)}</b> 평균 ${s.avg}등${s.top4?` · 순방 ${s.top4}% · 1등 ${s.win}% · 8등 ${s.eighth}% · 픽률 ${s.pick}%`:''}${s.n?` · ${s.n>=1e4?Math.round(s.n/1e4)+'만':s.n.toLocaleString()} 판`:''}<br>${esc(s.scope||s.patch+' 패치')}${s.prev?` · ${s.prev.date}에는 평균 ${s.prev.avg}등`:''}</p>`).join('')+'<p class="s">집계 기준이 서로 달라 직접 비교하지 마세요. TFT Ninja는 7레벨 이상 보드만 세서 평균이 4.5등보다 좋게 나옵니다.</p>':'<p class="s">평균 등수 자료가 없어 티어로 점수를 매겼어요.</p>'}`}
-document.addEventListener('toggle',e=>{const n=e.target.dataset?.deck;if(!n)return;if(e.target.open){if(!opened.has(n)){opened.add(n);e.target.insertAdjacentHTML('beforeend',detail(DK.get(n)))}}else{opened.delete(n);while(e.target.children.length>1)e.target.lastChild.remove()}},true);
+ ${lockNote(d.board)?`<h4>해금할 챔피언</h4>${lockNote(d.board)}`:''}
+ <h4>추천 증강</h4>${d.augs?.length?`<div class="opts" style="margin-top:6px">${d.augs.map(a=>`<button class="emb ${S.augs.includes(a)?'on':''}" data-aug="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:'<p class="s">증강 정보 없음</p>'}
+ <h4>통계</h4>${d.stats?d.stats.map(s=>`<p class="s"><b>${esc(s.src)}</b> 평균 ${s.avg}등${s.top4?` · 순방 ${s.top4}% · 1등 ${s.win}% · 8등 ${s.eighth}% · 픽률 ${s.pick}%`:''}${s.n?` · ${s.n>=1e4?Math.round(s.n/1e4)+'만':s.n.toLocaleString()} 판`:''}<br>${esc(s.scope||s.patch+' 패치')}${s.prev?` · ${s.prev.date}에는 평균 ${s.prev.avg}등`:''}</p>`).join('')+'<p class="s">집계 기준이 서로 달라 직접 비교하지 마세요. TFT Ninja는 7레벨 이상 보드만 세서 평균이 4.5등보다 좋게 나옵니다.</p>':'<p class="s">평균 등수 자료가 없는 덱이에요.</p>'}
+ <p class="s" style="margin-top:12px">출처: ${esc(d.src.join(', '))}</p></section></div>`}
+const sub=d=>`${d.tier==='X'?'증강 전용':d.tier+'티어'} · ${d.reroll?d.lv+'레벨 리롤':d.lv+'레벨 완성'}${d.diff?' · 난이도 '+d.diff:''}`;
+const stat=d=>{const s=d.stats?.[0];return s?`<p class="s">평균 ${s.avg}등${s.top4?` · 순방 ${s.top4}% · 1등 ${s.win}% · 픽률 ${s.pick}%`:''}</p>`:''};
+const marks=x=>{const k=l=>new Set(l.map(h=>h.unit+h.item));return{hit:k(x.itemHits),mk:k(x.craft),pt1:k(x.partHits)}};
+const core=(l,m)=>`<div class="core">${l.map(c=>`<div><span>${esc(C(c.id).name)}</span>${c.items.map(k=>{const y=c.id+k;return `<img class="${['hit','mk','pt1'].find(n=>m[n].has(y))||''}" src="img/i/${k}.webp" alt="${esc(IT.get(k).name)}" title="${esc(IT.get(k).name)}">`}).join('')}</div>`).join('')}</div>`;
+const grid=(cells,ro)=>[0,1,2,3].map(y=>`<div class="hr ${y%2?'o':''}">${[0,1,2,3,4,5,6].map(x=>hex(y*7+x,cells,ro)).join('')}</div>`).join('');
 function drawAug(){
  const q=$('aq').value.trim().toLowerCase().replace(/\s/g,''),l=q?D.augments.filter(a=>!S.augs.includes(a)&&a.toLowerCase().replace(/\s/g,'').includes(q)):[];
  $('na').textContent=S.augs.length?S.augs.length+'/3':'';
  $('augs').innerHTML=S.augs.map(a=>`<button class="emb on" data-aug="${esc(a)}" aria-label="${esc(a)} 빼기">${esc(a)} ✕</button>`).join('')+l.slice(0,12).map(a=>`<button class="emb" data-aug="${esc(a)}">${esc(a)}</button>`).join('')+(q&&!l.length?'<p class="s">추천 덱에 나온 증강 중에는 없어요.</p>':l.length>12?`<p class="s">외 ${l.length-12}개. 더 자세히 입력하세요.</p>`:'');
 }
-const TABS={deck:'덱 추천',board:'지금 보드',place:'배치판',smeech:'스미치 해금',unlock:'해금 조건'};
+const TABS={deck:'덱 찾기',place:'배치판',unlock:'스미치·해금'};
 const views={
 deck(){
- const K={all:'전체',reroll:'리롤',lv8:'8레벨',lv9:'9레벨',aug:'증강 전용'},O={fit:'적합도순',avg:'평균 등수순',tier:'티어순'};
- const ranked=E.rankDecks(D,opts()),is=(x,k)=>{const d=x.deck,n=!d.aug||x.augOk;return{all:n,reroll:!!d.reroll&&n,lv8:!d.reroll&&d.lv===8&&n,lv9:!d.reroll&&d.lv>=9&&n,aug:!!d.aug}[k]};
- let r=ranked.filter(x=>is(x,S.kind));
- const avg=x=>{const s=x.deck.stats?.[0];return s?s.avg+(s.pick==null?10:0):99};
- if(S.sort==='avg')r.sort((a,b)=>avg(a)-avg(b));
- if(S.sort==='tier')r.sort((a,b)=>'SABCX'.indexOf(a.deck.tier)-'SABCX'.indexOf(b.deck.tier));
- const all=r.length;if(!S.more)r=r.slice(0,8);
- let last='';
- return `<h2>지금 상황에 맞는 덱</h2><p class="s" style="margin:6px 0 10px">적합도는 겹치는 기물, 아이템, 상징, 증강, 레벨, 체력과 덱의 평균 등수(없으면 티어)를 합산한 점수예요. 승률이 아닙니다.</p>
- <div class="opts">${Object.entries(K).map(([k,n])=>`<button class="btn" data-kind="${k}" aria-pressed="${S.kind===k}">${n} ${ranked.filter(x=>is(x,k)).length}</button>`).join('')}</div>
- <div class="opts">${Object.entries(O).map(([k,n])=>`<button class="btn" data-sort="${k}" aria-pressed="${S.sort===k}">${n}</button>`).join('')}</div>`+(S.kind==='aug'?'<p class="note">해당 증강을 골랐을 때만 쓰는 덱이에요. 왼쪽에서 그 증강을 고르면 전체 목록에도 나옵니다.</p>':'')+(S.sort==='avg'?'<p class="note">같은 기준으로 집계한 TFT Ninja 수치가 있는 덱을 먼저 보여주고, 다른 집계만 있는 덱은 그 뒤에 둡니다.</p>':'')+r.map((x,i)=>{
-  const d=x.deck,st=d.stats?.[0],why=[],up=st?.prev&&st.pick>=1&&st.prev.avg-st.avg>=.15;
-  if(x.augOk)why.push(`고른 증강 ${d.needAug} 전용 덱`);
-  else if(d.aug)why.push(d.needAug?`${d.needAug} 증강이 필요한 덱`:'특정 증강이 필요한 덱(어떤 증강인지 출처에서 확인 못 함)');
-  if(x.augHits.length&&!d.aug)why.push(`고른 증강과 잘 맞음: ${x.augHits.join(', ')}`);
-  if(x.have.length)why.push(`기물 ${x.have.length}/${d.board.length}명 보유`);
-  if(x.itemHits.length)why.push(`추천 아이템 ${x.itemHits.length}개 보유`);
-  if(x.craft.length)why.push(`재료로 ${[...new Set(x.craft.map(c=>IT.get(c.item).name))].join(', ')} 조합 가능`);
-  if(x.emblems.length)why.push(`${x.emblems.map(t=>T(t).name).join(', ')} 상징 활용`);
-  if(d.emblems.length)why.push(`${[...new Set(d.emblems)].map(t=>T(t).name).join(', ')} 상징을 쓰는 구성`);
-  if(x.gap>1)why.push(`완성까지 ${x.gap}레벨 남음${S.hp<=45?', 체력이 낮아 위험':''}`);
-  const hitI=new Set(x.itemHits.map(h=>h.unit+h.item)),mk=new Set(x.craft.map(h=>h.unit+h.item)),emb=d.units.flatMap(u=>u[3].filter(k=>k.startsWith('E:')).map(k=>`${T(k.slice(2)).name} 상징은 ${C(u[0]).name}에게`));
-  const hd=S.sort==='tier'&&d.tier!==last?`<h3 class="th">${d.tier==='X'?'증강 전용':d.tier+'티어'}</h3>`:'';last=d.tier;
-  return `${hd}<article class="card ${i||S.sort!=='fit'?'':'best'}"><div class="top"><div><h3>${esc(d.name)}${up?' <span class="up">급상승</span>':''}</h3><p class="s">${d.tier==='X'?'증강 전용':d.tier+'티어'} · ${d.reroll?d.lv+'레벨 리롤':d.lv+'레벨 완성'}${d.diff?' · 난이도 '+d.diff:''}</p>${st?`<p class="s">평균 ${st.avg}등${st.top4?` · 순방 ${st.top4}% · 1등 ${st.win}% · 픽률 ${st.pick}%`:''}</p>`:''}</div><div class="pt"><div class="num">${x.score}</div><small>적합도</small></div></div>
-  <div class="row">${[...new Set(d.board)].map(id=>unit(id,{cls:own(id)?'got':'',tag:own(id)?'★'.repeat(S.stars[id]):'',sub:!own(id)?(C(id).locked?'해금':pct(E.hitChance(D,id,S.level))):''})).join('')}</div>${chips(x.traits)}
-  <div class="core">${d.core.map(c=>`<div><span>${esc(C(c.id).name)}</span>${c.items.map(k=>`<img class="${hitI.has(c.id+k)?'hit':mk.has(c.id+k)?'mk':''}" src="img/i/${k}.webp" alt="${esc(IT.get(k).name)}" title="${esc(IT.get(k).name)}">`).join('')}</div>`).join('')}</div>
-  <div class="opts"><button class="btn" data-open="${esc(d.name)}">배치 보기</button><button class="btn" data-code="${d.board.join()}">팀 코드 복사</button></div>
-  <ul>${why.concat(emb).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${lockNote(d.board)}
-  <details class="dt" data-deck="${esc(d.name)}" ${opened.has(d.name)?'open':''}><summary>운영 순서, 증강, 통계</summary>${opened.has(d.name)?detail(d):''}</details><p class="s" style="margin-top:8px">출처: ${esc(d.src.join(', '))}${d.units.some(u=>u[1]<0)?' · 배치는 자동 생성':''}</p></article>`}).join('')+(all>r.length?`<button class="btn" data-more style="width:100%;margin-bottom:12px">나머지 ${all-r.length}개 더 보기</button>`:'')+`<p class="s">초상화 옆 %는 ${S.level}레벨에서 새로고침 한 번에 그 기물이 나올 확률이에요. 다른 플레이어가 가져간 수는 반영하지 않습니다.</p>`},
+ if(S.deck)return detail();
+ const ranked=E.rankDecks(D,opts()),is=(x,k)=>{const d=x.deck,n=!d.aug||x.augOk;return{all:n,fav:S.fav.includes(d.name),reroll:!!d.reroll&&n,lv8:!d.reroll&&d.lv===8&&n,lv9:!d.reroll&&d.lv>=9&&n,aug:!!d.aug}[k]};
+ const K={all:'전체',...(S.fav.length?{fav:'★ 즐겨찾기'}:{}),reroll:'리롤',lv8:'8레벨',lv9:'9레벨',aug:'증강 전용'},O={...(any()?{fit:'잘 맞는 순'}:{}),tier:'티어순',avg:'평균 등수순'};
+ const kind=K[S.kind]?S.kind:'all',sort=O[S.sort]?S.sort:'tier';
+ let r=ranked.filter(x=>is(x,kind)),last='';
+ const avg=x=>{const s=x.deck.stats?.[0];return s?s.avg+(s.pick==null?10:0):99},rank=x=>'SABCX'.indexOf(x.deck.tier);
+ if(sort==='avg')r.sort((a,b)=>avg(a)-avg(b));
+ if(sort==='tier')r.sort((a,b)=>rank(a)-rank(b));
+ const all=r.length;if(!S.more)r=r.slice(0,12);
+ return `<h2>${any()?'가진 것과 맞는 덱':'덱 티어표'}</h2>
+ <div class="opts">${Object.entries(K).map(([k,n])=>`<button class="btn" data-kind="${k}" aria-pressed="${kind===k}">${n} ${ranked.filter(x=>is(x,k)).length}</button>`).join('')}</div>
+ <div class="opts">${Object.entries(O).map(([k,n])=>`<button class="btn" data-sort="${k}" aria-pressed="${sort===k}">${n}</button>`).join('')}</div>`+(kind==='aug'?'<p class="note">해당 증강을 골랐을 때만 쓰는 덱이에요. 그 증강을 고르면 전체 목록에도 나옵니다.</p>':'')+(sort==='avg'?'<p class="note">같은 기준으로 집계한 TFT Ninja 수치가 있는 덱을 먼저 보여주고, 다른 집계만 있는 덱은 그 뒤에 둡니다.</p>':'')+r.map((x,i)=>{
+  const d=x.deck,st=d.stats?.[0],up=st?.prev&&st.pick>=1&&st.prev.avg-st.avg>=.15,why=[],on=S.fav.includes(d.name);
+  if(x.augOk)why.push(d.needAug+' 전용');
+  if(x.used)why.push(`아이템 ${x.used}/${x.given}`);
+  if(x.unitHits.length)why.push(`기물 ${x.unitHits.map(k=>C(k).name).join(', ')}`);
+  if(x.earlyHits.length)why.push(`초반 기물 ${x.earlyHits.map(k=>C(k).name).join(', ')}`);
+  if(x.augHits.length&&!d.aug)why.push(`증강 ${x.augHits.join(', ')}`);
+  if(x.embHits.length)why.push(`상징 ${[...new Set(x.embHits)].map(t=>T(t).name).join(', ')}`);
+  const hd=sort==='tier'&&d.tier!==last?`<h3 class="th">${d.tier==='X'?'증강 전용':d.tier+'티어'}</h3>`:'';last=d.tier;
+  const main=d.core.filter(c=>d.carry.includes(c.id)||x.itemHits.concat(x.craft,x.partHits).some(h=>h.unit===c.id));
+  return `${hd}<article class="dk ${sort==='fit'&&!i?'best':''}"><button data-deck="${esc(d.name)}"><h3>${esc(d.name)}${up?' <span class="up">급상승</span>':''}</h3>${why.length?`<div class="why">${why.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:''}<p class="s" style="margin-top:6px">${sub(d)}</p>${stat(d)}
+  <div class="fc">${[...new Set(d.board)].map(id=>`<img class="${own(id)?'got':''}" style="--c:var(--c${C(id).cost})" src="img/c/${id}.webp" alt="${esc(C(id).name)}" title="${esc(C(id).name)}" loading="lazy">`).join('')}</div>${core(main,marks(x))}</button><button class="fav" data-fav="${esc(d.name)}" aria-pressed="${on}" aria-label="${esc(d.name)} 즐겨찾기">${on?'★':'☆'}</button></article>`}).join('')+(all?'':'<p class="note">아직 없어요.</p>')+(all>r.length?`<button class="btn" data-more style="width:100%;margin-bottom:12px">나머지 ${all-r.length}개 더 보기</button>`:'')+(sum(S.items)||sum(S.comps)?'<p class="s">아이템 테두리: 실선은 완성품 보유, 파선은 지금 조합 가능, 점선은 재료 하나 보유.</p>':'')},
 place(){
- const tr=E.cellTraits(D,S.cells).traits,chk=E.checkBoard(D,S.cells,S.level),u=sel!=null?S.cells[sel]:null;
+ const tr=E.cellTraits(D,S.cells).traits,chk=E.checkBoard(D,S.cells),u=sel!=null?S.cells[sel]:null;
  const near=tr.filter(t=>!t.active&&!t.unique),used=E.slotsOf(S.cells.filter(x=>x&&C(x.id)).map(x=>C(x.id)));
  return `<div class="bar" style="flex-wrap:wrap"><h2>배치판</h2><div class="opts" style="margin:0"><button class="btn" data-pl="undo" ${undo.length?'':'disabled'}>되돌리기</button><button class="btn" data-pl="auto">자동 배치</button><button class="btn" data-pl="flip">좌우 반전</button><button class="btn" data-pl="clear">비우기</button></div></div>
  <div class="pl"><div>
- <div class="hexes" id="hexes"><div class="side"><span>적 방향</span><span>${used}/${S.level}칸</span></div>${[0,1,2,3].map(y=>`<div class="hr ${y%2?'o':''}">${[0,1,2,3,4,5,6].map(x=>hex(y*7+x)).join('')}</div>`).join('')}</div>
+ <div class="hexes" id="hexes"><div class="side"><span>적 방향</span><span>${used}칸 사용</span></div>${grid(S.cells)}</div>
  ${u?insp(u):'<p class="s" style="margin-top:10px">챔피언을 끌어서 옮기고, 판 밖에 놓으면 빠져요. 누르면 별과 아이템을 고칠 수 있고, 누른 뒤 다른 칸을 누르면 자리를 바꿉니다.</p>'}
  <div style="margin-top:14px">${chips(tr)}${near.length?`<div class="tr" style="margin-top:6px">${near.map(t=>`<span class="q">${esc(t.name)} ${t.count}/${t.next}</span>`).join('')}</div>`:''}</div>
  <ul class="chk">${chk.map(c=>`<li class="${c.kind}">${esc(c.text)}</li>`).join('')}</ul></div>
- <div><div class="opts" style="margin-top:0"><select class="fld" id="pdeck" aria-label="추천 덱 불러오기"><option value="">추천 덱 불러오기</option>${[...DK.keys()].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button class="btn" data-pl="mine">내 기물 불러오기</button></div>
+ <div><div class="opts" style="margin-top:0"><select class="fld" id="pdeck" aria-label="추천 덱 불러오기"><option value="">추천 덱 불러오기</option>${[...DK.keys()].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
  <input id="pq" class="fld" style="width:100%" type="search" placeholder="챔피언이나 특성 검색" aria-label="배치할 챔피언 검색" value="${esc(pq)}"><div class="pal" id="pal">${pal()}</div>
  <h3 style="margin-top:18px">저장한 배치</h3><div class="opts"><input id="pname" class="fld" maxlength="30" placeholder="배치 이름" aria-label="배치 이름"><button class="btn" data-pl="save">저장</button></div>
  ${S.saved.map((b,i)=>`<div class="opts" style="margin:6px 0"><button class="btn" style="flex:1;text-align:left" data-load="${i}">${esc(b.name)}</button><button class="btn" data-del="${i}" aria-label="${esc(b.name)} 삭제">삭제</button></div>`).join('')||'<p class="s">아직 없어요. 저장하면 이 브라우저에만 남습니다.</p>'}
  <h3 style="margin-top:18px">인게임 팀 코드</h3><div class="opts"><button class="btn" data-code="${S.cells.filter(x=>x&&C(x.id)).map(x=>x.id).join()}">코드 복사</button><input id="pcode" class="fld" placeholder="코드 붙여넣기" aria-label="팀 코드 붙여넣기"><button class="btn" data-pl="import">불러오기</button></div><p class="s">팀 코드에는 챔피언만 담기고 위치, 별, 아이템은 빠집니다.</p></div></div>`},
-board(){
- const r=E.recommend(D,opts({limit:4}));
- return `<h2>${S.level}레벨에 세울 보드</h2><p class="s" style="margin:6px 0 14px">메타 덱과 무관하게 시너지, 기물 성급, 앞뒤 라인 균형, 상점 확률로 계산해요. ${S.hp<=45?'체력이 낮아 가진 기물을 더 우선했어요.':''}</p>`+r.map((b,i)=>`<article class="card ${i?'':'best'}"><div class="top"><h3>${b.missing.length?`${b.missing.length}명 더 필요`:'지금 바로 가능'}</h3><small>활성 특성 ${b.traits.filter(t=>t.active&&!t.unique).length}개</small></div>
- <div class="row">${b.units.map(id=>unit(id,{cls:own(id)?'got':'',tag:own(id)?'★'.repeat(S.stars[id]):'',sub:own(id)?'':pct(E.hitChance(D,id,S.level))})).join('')}</div>${chips(b.traits)}${embLine(b.emblems,b.traits)?`<p style="margin-top:10px">${esc(embLine(b.emblems,b.traits))}</p>`:''}<div class="opts"><button class="btn" data-put="${b.units.join()}">배치판에서 열기</button></div></article>`).join('')},
-smeech(){
- const o=opts(),us=o.owned.map(C),slots=E.slotsOf(us),lim=Math.max(9,S.level);
- const cur=slots<=lim?E.evaluate(ix,us,o.emblems,null,S.stars).active:null;
- const r=E.solveUnlock(D,{...o,level:lim,must:S.must,banned:S.ban,allowLocked:S.allow,exclude:own('Smeech')?[]:['Smeech'],limit:6});
- const best=r[0]?r[0].active:0;
- const show=cur===null?best:cur;
- return `<h2>스미치 해금 계산기</h2><p class="s" style="margin:6px 0 16px">조건: 9레벨 이상, 고유 특성을 뺀 활성 특성 9개. 12월 18일 핫픽스 이후 R&amp;B도 포함됩니다.</p>
- <div class="card best"><div class="big"><div class="num">${show}/9</div><p>${cur===null?`보유 기물이 ${lim}칸보다 많아서, 찾은 조합 중 최고 특성 수를 보여줘요.`:'지금 가진 기물과 상징을 모두 배치했을 때의 활성 특성 수예요.'}${S.level<9?` 해금은 ${9-S.level}레벨 더 올려야 해요.`:''}</p></div><div class="dots">${Array.from({length:9},(_,i)=>`<i class="${i<show?'y':''}"></i>`).join('')}</div></div>
- <div class="opts"><button class="btn" data-allow aria-pressed="${S.allow}">미해금 챔피언도 후보에 넣기</button>${S.must.map(i=>`<button class="btn" data-must="${i}">${esc(C(i).name)} 고정 풀기</button>`).join('')}${S.ban.map(i=>`<button class="btn" data-ban="${i}">${esc(C(i).name)} 제외 풀기</button>`).join('')}</div>
- <p class="s" style="margin-bottom:12px">결과의 챔피언을 누르면 고정, 제외, 해제 순으로 바뀌고 조합을 다시 찾아요.</p>`+(r.length&&r[0].ok?'':`<p class="note">이 조건으로는 9특성을 못 찾았어요(최대 ${best}개). 고정을 풀거나 상징을 추가해 보세요.</p>`)+r.map((b,i)=>`<article class="card"><div class="top"><div><h3>${b.missing.length?`${b.missing.length}명만 더 사면 돼요`:'가진 기물로 완성'}</h3><p class="s">1성 기준 추가 비용 ${b.gold}골드</p></div><div class="pt"><div class="num">${b.active}</div><small>활성 특성</small></div></div>
- <div class="row">${b.units.map(id=>unit(id,{cls:own(id)?'got':'',tag:S.must.includes(id)?'고정':own(id)?'보유':'',sub:own(id)?'':C(id).cost+'골드',act:`data-cyc="${id}"`})).join('')}</div>${chips(b.traits)}${embLine(b.emblems,b.traits)?`<p style="margin-top:10px">${esc(embLine(b.emblems,b.traits))}</p>`:''}${lockNote(b.units)}<div class="opts"><button class="btn" data-put="${b.units.join()}">배치판에서 열기</button></div></article>`).join('')+
- `<p class="s">해금된 뒤에는 9특성을 유지할 필요가 없으니, 스미치를 사고 원래 보드로 돌아가면 됩니다. K/DA는 인원이 아니라 별 합계로 계산했고, 모르는 성급은 1성으로 봤어요.</p>`},
 unlock(){
- const o=opts(),rows=D.unlocks.map(u=>{const p=E.unlockProgress(D,u,o);return{u,p,f:own(u.id)?-1:p?Math.min(1,p.now/p.need):0}}).sort((a,b)=>b.f-a.f||C(a.u.id).cost-C(b.u.id).cost);
- return `<h2>해금 챔피언 조건</h2><p class="s" style="margin:6px 0 14px">막대는 내 기물이 전부 전장에 있다고 보고 셀 수 있는 부분만 계산한 값이에요. 피해량, 아이템 장착, 연승 같은 조건은 게임에서 확인하세요.</p>`+rows.map(({u,p,f})=>`<div class="ul ${f>=1&&S.level>=u.lv?'done':''}">${unit(u.id)}<div><b>${esc(C(u.id).name)}</b> <small>${C(u.id).cost}코스트${u.lv?` · ${u.lv}레벨 이상`:''}${own(u.id)?' · 보유 중':''}${u.single?' · 필요 수치는 출처 한 곳 기준':''}</small><br>${esc(u.text)}${p?`<div class="m"><i style="width:${Math.min(100,p.now/p.need*100)}%"></i></div><small>${u.auto.type==='star'?u.auto.units.map(i=>C(i).name).join(' 또는 ')+' ':''}${p.now}/${p.need}${{units:'명',stars:'성',star:'성',traits:'특성'}[u.auto.type]}</small>`:''}</div></div>`).join('')}
+ const on=S.cells.filter(u=>u&&C(u.id)),stars={};on.forEach(u=>stars[u.id]=Math.max(stars[u.id]||0,u.star));
+ const embs=bag(S.embs),worn=on.flatMap(u=>u.items.filter(k=>k.startsWith('E:')).map(k=>k.slice(2)));for(const t of worn)if(!embs.includes(t))embs.push(t);
+ const owned=[...new Set([...Object.keys(stars),...S.picks])],mine=id=>owned.includes(id);
+ const r=E.solveUnlock(D,{owned,stars,emblems:embs,level:S.size,must:S.must,banned:S.ban,allowLocked:S.allow,exclude:['Smeech'],limit:6}),best=r[0]?r[0].active:0,cur=on.length?E.cellTraits(D,S.cells).active:null;
+ const rows=D.unlocks.map(u=>{const p=on.length?u.auto?.type==='traits'?{now:cur,need:u.auto.n}:E.unlockProgress(D,u,{owned:Object.keys(stars),stars,emblems:worn}):null;return{u,p,f:p?Math.min(1,p.now/p.need):0}}).sort((a,b)=>b.f-a.f||C(a.u.id).cost-C(b.u.id).cost);
+ return `<h2>스미치 해금 조합</h2><p class="s" style="margin:6px 0 12px">9레벨 이상에서 고유 특성을 뺀 활성 특성 9개를 맞추면 됩니다. 해금된 뒤에는 원래 보드로 돌아가도 돼요.</p>
+ ${cur===null?'<p class="note">배치판에 지금 기물을 놓으면 가진 기물을 활용한 조합을 찾고, 아래 해금 조건의 진행도도 보여줘요.</p>':`<div class="card best"><div class="big"><div class="num">${cur}/9</div><p>지금 배치판의 활성 특성 수예요.</p></div><div class="dots">${Array.from({length:9},(_,i)=>`<i class="${i<cur?'y':''}"></i>`).join('')}</div></div>`}
+ <details id="ue" ${ueOpen?'open':''}><summary>가진 상징 <small>${[...new Set(embs)].map(t=>T(t).name).join(', ')}</small></summary><div class="its">${embBtns()}</div></details>
+ <div class="opts"><button class="btn" data-size aria-pressed="${S.size===10}">10칸으로 찾기</button><button class="btn" data-allow aria-pressed="${S.allow}">미해금 챔피언도 후보에 넣기</button>${S.must.map(i=>`<button class="btn" data-must="${i}">${esc(C(i).name)} 고정 풀기</button>`).join('')}${S.ban.map(i=>`<button class="btn" data-ban="${i}">${esc(C(i).name)} 제외 풀기</button>`).join('')}</div>
+ <p class="s" style="margin-bottom:12px">챔피언을 누르면 고정, 제외, 해제 순으로 바뀌고 조합을 다시 찾아요.</p>`+(r.length&&r[0].ok?'':`<p class="note">이 조건으로는 9특성을 못 찾았어요(최대 ${best}개). 고정을 풀거나 상징을 추가해 보세요.</p>`)+r.slice(0,S.moreU?6:2).map(b=>`<article class="card"><div class="top"><div><h3>${owned.length?b.missing.length?`${b.missing.length}명만 더 사면 돼요`:'가진 기물로 완성':`${b.units.length}명으로 완성`}</h3><p class="s">1성 기준 추가 비용 ${b.gold}골드</p></div><div class="pt"><div class="num">${b.active}</div><small>활성 특성</small></div></div>
+ <div class="row">${b.units.map(id=>unit(id,{cls:mine(id)?'got':'',tag:S.must.includes(id)?'고정':mine(id)?'보유':'',act:`data-cyc="${id}"`})).join('')}</div>${chips(b.traits)}${embLine(b.emblems,b.traits)?`<p style="margin-top:10px">${esc(embLine(b.emblems,b.traits))}</p>`:''}${lockNote(b.units)}<div class="opts"><button class="btn" data-put="${b.units.join()}">배치판에서 열기</button></div></article>`).join('')+(r.length>2&&!S.moreU?`<button class="btn" data-moreu style="width:100%">다른 조합 ${r.length-2}개 더 보기</button>`:'')+
+ `<h2 style="margin-top:32px">해금 챔피언 조건</h2><p class="s" style="margin:6px 0 14px">${on.length?'막대는 배치판의 기물로 셀 수 있는 부분만 계산한 값이에요. ':''}피해량, 아이템 장착, 연승 같은 조건은 게임에서 확인하세요.</p>`+rows.map(({u,p,f})=>`<div class="ul ${f>=1?'done':''}">${unit(u.id)}<div><b>${esc(C(u.id).name)}</b> <small>${C(u.id).cost}코스트${u.lv?` · ${u.lv}레벨 이상`:''}${u.single?' · 필요 수치는 출처 한 곳 기준':''}</small><br>${esc(u.text)}${p?`<div class="m"><i style="width:${Math.min(100,p.now/p.need*100)}%"></i></div><small>${u.auto.type==='star'?u.auto.units.map(i=>C(i).name).join(' 또는 ')+' ':''}${p.now}/${p.need}${{units:'명',stars:'성',star:'성',traits:'특성'}[u.auto.type]}</small>`:''}</div></div>`).join('')}
 };
-let job,sel=null,undo=[],pq='',msgT;
+let job,ueOpen=false,sel=null,undo=[],pq='',msgT;
 const say=t=>{$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').textContent='',t.length>40?9000:2600)};
 const PR=id=>E.propOf(D,id);
-function hex(i){const u=S.cells[i];if(!u)return `<button class="hx" data-hex="${i}" aria-label="${Math.floor(i/7)+1}번째 줄 ${i%7+1}번 빈칸"></button>`;
+function hex(i,cells,ro){const u=cells[i];if(!u)return ro?'<span class="hx"></span>':`<button class="hx" data-hex="${i}" aria-label="${Math.floor(i/7)+1}번째 줄 ${i%7+1}번 빈칸"></button>`;
  const c=C(u.id),n=c?c.name:PR(u.id).name;
- return `<button class="hx f ${sel===i?'sel':''}" style="--c:var(--c${c?c.cost:1})" data-hex="${i}" title="${esc(n)}" aria-label="${esc(n)}, ${Math.floor(i/7)+1}번째 줄 ${i%7+1}번">${c?`<img class="p" src="img/c/${u.id}.webp" alt=""><i>${'★'.repeat(u.star)}</i><s>${u.items.map(k=>k.startsWith('E:')?`<em>${esc(T(k.slice(2)).name[0])}</em>`:`<img src="img/i/${k}.webp" alt="">`).join('')}</s>`:`<span class="pn">${esc(n)}</span>`}</button>`}
+ return `<${ro?'span':'button'} class="hx f ${!ro&&sel===i?'sel':''}" style="--c:var(--c${c?c.cost:1})" ${ro?'role="img"':`data-hex="${i}"`} title="${esc(n)}" aria-label="${esc(n)}, ${Math.floor(i/7)+1}번째 줄 ${i%7+1}번">${c?`<img class="p" src="img/c/${u.id}.webp" alt=""><i>${'★'.repeat(u.star)}</i><s>${u.items.map(k=>k.startsWith('E:')?`<em>${esc(T(k.slice(2)).name[0])}</em>`:`<img src="img/i/${k}.webp" alt="">`).join('')}</s>`:`<span class="pn">${esc(n)}</span>`}</${ro?'span':'button'}>`}
 function insp(u){const c=C(u.id);if(!c)return `<div class="insp"><div class="bar"><h3>${esc(PR(u.id).name)}</h3><button class="btn" data-pl="rm">빼기</button></div></div>`;
  return `<div class="insp"><div class="bar" style="flex-wrap:wrap"><h3>${esc(c.name)}</h3><div class="opts" style="margin:0">${[1,2,3].map(n=>`<button class="btn" data-star="${n}" aria-pressed="${u.star===n}">${n}성</button>`).join('')}<button class="btn" data-pl="rm">빼기</button></div></div>
  <p class="s">아이템 ${u.items.length}/3 ${u.items.length?'· 누르면 빠져요':''}</p><div class="opts" style="margin:6px 0">${u.items.map((k,i)=>`<button class="btn" data-off="${i}">${esc(inm(k))}</button>`).join('')}</div>
@@ -271,7 +257,7 @@ function go(cells){setB(cells);S.tab='place';draw();scrollTo({top:$('result').of
 function addU(id,at){
  if(at==null){const only=E.autoPlace(D,[{id}]),want=only.findIndex(Boolean),y=C(id)?Math.floor(want/7):0;
   at=[...Array(28).keys()].filter(i=>!S.cells[i]).sort((a,b)=>Math.abs(Math.floor(a/7)-y)-Math.abs(Math.floor(b/7)-y)||(y===3?a%7-b%7:Math.abs(a%7-3)-Math.abs(b%7-3)))[0];if(at==null)return say('빈칸이 없어요.')}
- mark();S.cells[at]={id,star:C(id)?S.stars[id]||2:1,items:[]};sel=null}
+ mark();S.cells[at]={id,star:C(id)?2:1,items:[]};sel=null}
 function move(a,b){if(a===b)return;mark();[S.cells[a],S.cells[b]]=[S.cells[b],S.cells[a]];sel=null}
 async function copyCode(ids){const r=E.teamCode(D,ids);if(!r.code)return say('챔피언을 먼저 배치하세요.');
  const no=r.skipped.length?` (${r.skipped.map(i=>C(i).name).join(', ')} 제외)`:'';
@@ -290,7 +276,6 @@ function place(d,b){
  else if(d.pl==='clear')setB(Array(28).fill(null));
  else if(d.pl==='flip')setB(E.mirror(S.cells));
  else if(d.pl==='auto'){const l=S.cells.filter(Boolean);setB(E.autoPlace(D,l,l.filter(x=>x.items.length>1).map(x=>x.id)))}
- else if(d.pl==='mine'){const l=Object.entries(S.stars).map(([id,star])=>({id,star}));if(!l.length)return say('내 기물이 비어 있어요.');if(l.length>28)return say('28명까지만 놓을 수 있어요.');setB(E.autoPlace(D,l))}
  else if(d.pl==='save'){if(!S.cells.some(Boolean))return say('배치판이 비어 있어요.');const n=$('pname').value.trim()||'배치 '+(S.saved.length+1),o=S.saved.find(x=>x.name===n);if(o)o.cells=structuredClone(S.cells);else S.saved.push({name:n,cells:structuredClone(S.cells)});say(n+(o?'에 덮어썼어요.':' 저장했어요.'))}
  else if(d.pl==='import'){const l=E.parseCode(D,$('pcode').value);if(!l||!l.length)return say('시즌 19 팀 코드가 아니에요.');setB(E.autoPlace(D,l.map(id=>({id,star:2}))))}
  else return;
@@ -315,41 +300,44 @@ document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value;$('pal').innerHTML=pal()}});
 document.addEventListener('change',e=>{if(e.target.id==='pdeck'&&e.target.value){setB(structuredClone(DK.get(e.target.value).cells));draw()}});
 function drawOut(){
- document.querySelector('main').classList.toggle('place',S.tab==='place');
+ document.querySelector('main').classList.toggle('solo',S.tab!=='deck'||!!S.deck);
  $('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${n}</button>`).join('');
  clearTimeout(job);
  const go=()=>{$('out').innerHTML=views[S.tab]();$('out').style.opacity=1};
- if(S.tab==='smeech'||S.tab==='board'){$('out').style.opacity=.5;job=setTimeout(go,120)}else go();
+ if(S.tab==='unlock'){$('out').style.opacity=.5;job=setTimeout(go,120)}else go();
 }
 const draw=()=>{save();drawInput();drawOut()};
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||noClick)return;const d=b.dataset;
  if(d.code!=null)return copyCode(d.code.split(','));
  if(d.open)return go(structuredClone(DK.get(d.open).cells));
- if(d.put)return go(E.autoPlace(D,d.put.split(',').map(id=>({id,star:S.stars[id]||1}))));
+ if(d.put)return go(E.autoPlace(D,d.put.split(',').map(id=>({id,star:1}))));
  if(['hex','pal','star','off','on','load','del','pl'].some(k=>d[k]!=null)){const op=[...document.querySelectorAll('.insp details')].map(x=>x.open),y=document.querySelector('.pal')?.scrollTop;place(d,b);document.querySelectorAll('.insp details').forEach((x,i)=>x.open=!!op[i]);if(document.querySelector('.pal'))document.querySelector('.pal').scrollTop=y;return}
- if(d.lv)S.level=+d.lv;
- else if(d.own){const n=(S.stars[d.own]||0)+1;if(n>3)delete S.stars[d.own];else S.stars[d.own]=n;S.ex=false}
- else if(d.bag){const o=S[d.bag],n=((o[d.id]||0)+1)%4;if(n)o[d.id]=n;else delete o[d.id];S.ex=false}
- else if(d.tab){S.tab=d.tab;save();return drawOut()}
+ if(d.own){if(own(d.own))S.picks=S.picks.filter(x=>x!==d.own);else if(S.picks.length>=3)return say('핵심 기물은 3명까지 고를 수 있어요.');else S.picks.push(d.own);S.more=false}
+ else if(d.deck){S.deck=d.deck;try{history.pushState({deck:1},'')}catch(e){}y0=scrollY;draw();return scrollTo(0,$('result').offsetTop-8)}
+ else if('back'in d){if(history.state?.deck)return history.back();return closeDeck()}
+ else if(d.fav){S.fav=S.fav.includes(d.fav)?S.fav.filter(x=>x!==d.fav):[...S.fav,d.fav]}
+ else if('size'in d)S.size=S.size===10?9:10;
+ else if('moreu'in d)S.moreU=true;
+ else if(d.bag){const o=S[d.bag],n=((o[d.id]||0)+1)%4;if(n)o[d.id]=n;else delete o[d.id];S.more=false}
+ else if(d.tab){if(d.tab===S.tab&&S.deck)S.deck=null;S.tab=d.tab;save();return drawOut()}
  else if(d.kind){S.kind=d.kind;S.more=false}
  else if(d.sort){S.sort=d.sort;S.more=false}
- else if(d.aug){if(S.augs.includes(d.aug))S.augs=S.augs.filter(a=>a!==d.aug);else if(S.augs.length>=3)return say('증강은 3개까지 고를 수 있어요.');else S.augs.push(d.aug);if(b.closest('#augs'))$('aq').value='';S.ex=false}
+ else if(d.aug){if(S.augs.includes(d.aug))S.augs=S.augs.filter(a=>a!==d.aug);else if(S.augs.length>=3)return say('증강은 3개까지 고를 수 있어요.');else S.augs.push(d.aug);if(b.closest('#augs'))$('aq').value='';S.more=false}
  else if('more'in d)S.more=true;
  else if('allow'in d)S.allow=!S.allow;
  else if(d.cyc){if(S.must.includes(d.cyc)){S.must=S.must.filter(x=>x!==d.cyc);S.ban.push(d.cyc)}else S.must.push(d.cyc)}
  else if(d.must)S.must=S.must.filter(x=>x!==d.must);
  else if(d.ban)S.ban=S.ban.filter(x=>x!==d.ban);
- else if(b.id==='reset'){S={...blank(),tab:S.tab,cells:S.cells,saved:S.saved}}
+ else if(b.id==='reset'){S={...S,picks:[],items:{},comps:{},embs:{},augs:[],more:false};$('q').value=$('aq').value=''}
  else return;
- const sel=d.own?`[data-own="${d.own}"]`:d.bag?`[data-bag="${d.bag}"][data-id="${d.id}"]`:d.lv?`[data-lv="${d.lv}"]`:null;
- const dk=d.aug&&b.closest('.dt')?.dataset.deck,y0=dk&&b.getBoundingClientRect().top;
- draw();
- if(dk){const n=[...document.querySelectorAll('.dt')].find(x=>x.dataset.deck===dk);const t=n&&[...n.querySelectorAll('[data-aug]')].find(x=>x.dataset.aug===d.aug);if(t){scrollBy(0,t.getBoundingClientRect().top-y0);t.focus({preventScroll:true})}}
- if(sel)document.querySelector(sel)?.focus({preventScroll:true});
+ const f=['own','fav','cyc','kind','sort'].find(k=>d[k]),q=d.bag?`[data-bag="${d.bag}"][data-id="${d.id}"]`:f?`[data-${f}="${CSS.escape(d[f])}"]`:null,box=b.closest('#mine')?'#mine':'#out';
+ draw();if(q)document.querySelector(box+' '+q)?.focus({preventScroll:true});
 });
-$('hp').oninput=e=>{S.hp=+e.target.value;S.ex=false;draw()};
-$('gold').oninput=e=>{S.gold=Math.max(0,+e.target.value||0);S.ex=false;draw()};
+let y0=0;
+const closeDeck=()=>{S.deck=null;draw();scrollTo(0,y0)};
+addEventListener('popstate',()=>{if(S.deck&&S.tab==='deck')closeDeck()});
+document.addEventListener('toggle',e=>{if(e.target.id==='ue')ueOpen=e.target.open},true);
 $('q').oninput=drawInput;$('aq').oninput=drawAug;
 $('ver').textContent=`시즌 19 프리즘 투어 · ${D.patch} 패치 · 데이터 ${D.updated}`;
 const old=Math.floor((Date.now()-Date.parse(D.updated))/864e5);if(old>=7){$('ver').textContent+=` · ${old}일 지난 데이터라 지금 메타와 다를 수 있어요`;$('ver').style.color='var(--sun)'}
