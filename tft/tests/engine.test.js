@@ -106,6 +106,30 @@ test('자동 배치: 전원 배치, 탱커는 앞, 원거리는 뒤, 아무무�
   assert.ok(at('Leona') < 7 && at('Ahri') >= 21 && at('Mel') >= 21);
   assert.ok(E.neighbors(at('Amumu')).every(n => !b[n]));
 });
+test('증강: 맞는 덱만 점수가 오르고 최대 8점', () => {
+  const run = augs => new Map(E.rankDecks(D, { level: 6, hp: 70, owned: ['Lucian'], augs }).map(x => [x.deck.name, x]));
+  const base = run([]), d = D.decks.find(x => !x.aug && x.augs && x.augs.length >= 3), after = run(d.augs.slice(0, 3));
+  assert.equal(after.get(d.name).score - base.get(d.name).score, 8);
+  for (const o of D.decks) if (!(o.augs || []).some(a => d.augs.slice(0, 3).includes(a)) && !o.needAug) assert.equal(after.get(o.name).score, base.get(o.name).score, o.name);
+});
+test('증강 전용 덱: 필요한 증강을 고르면 순위가 오른다', () => {
+  const list = D.decks.filter(x => x.needAug);
+  assert.ok(list.length >= 5);
+  for (const d of list) {
+    const at = augs => E.rankDecks(D, { level: 6, hp: 70, owned: d.carry, augs }).findIndex(x => x.deck.name === d.name);
+    assert.ok(at([d.needAug]) < at([]) || at([]) === 0, d.name);
+  }
+});
+test('운영 순서, 레벨별 보드, 통계, 증강 형식', () => {
+  const augs = new Set(D.augments);
+  for (const d of D.decks) {
+    for (const [at, lv, roll] of d.steps || []) assert.ok(/^\d-\d$/.test(at) && lv >= 4 && lv <= 10 && (roll === 0 || roll === 1), d.name);
+    for (const [lv, ids] of Object.entries(d.boards || {})) assert.ok(+lv >= 4 && +lv <= 10 && ids.length && ids.every(G), d.name);
+    for (const s of d.stats || []) assert.ok(s.src && s.avg >= 1 && s.avg <= 8 && (s.scope || s.patch), d.name);
+    assert.ok([...(d.augs || []), ...(d.needAug ? [d.needAug] : [])].every(a => augs.has(a)), d.name);
+    assert.ok(d.src.length && /^[SABCX]$/.test(d.tier) && (d.tier === 'X') === !!d.aug, d.name);
+  }
+});
 test('좌우 반전을 두 번 하면 원래대로', () => {
   const b = boardOf({ 0: cell('Jax'), 21: cell('Ahri') });
   assert.equal(E.mirror(b)[6].id, 'Jax');

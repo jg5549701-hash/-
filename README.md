@@ -25,12 +25,21 @@
 롤토체스 시즌 19용 덱 추천, 스미치 해금 계산기.
 
 - 도구: https://jg5549701-hash.github.io/-/tft/
-- **덱 추천**: 보유 챔피언(성급), 아이템, 상징, 레벨, 체력, 골드를 넣으면 메타 덱 68개의 적합도를 계산합니다. 평균 등수, 순방률, 초반 보드, 추천 증강도 보여줍니다. 적합도는 승률이 아닙니다.
+- **덱 추천**: 보유 챔피언(성급), 아이템, 상징, 증강, 레벨, 체력, 골드를 넣으면 메타 덱의 적합도를 계산합니다. 덱마다 레벨업·리롤 시점, 레벨별 보드, 추천 증강, 출처별 통계를 볼 수 있습니다. 적합도는 승률이 아닙니다.
 - **지금 보드**: 현재 레벨에서 세울 조합을 계산합니다.
 - **배치판**: 육각 판에 챔피언을 끌어다 놓고 별, 아이템, 상징을 답니다. 자동 배치, 좌우 반전, 되돌리기, 저장, 배치 점검, 인게임 팀 코드 복사와 불러오기를 지원합니다.
 - **스미치 해금**: 9레벨에서 고유 특성을 뺀 활성 특성 9개를 맞추는 조합을 찾습니다. 챔피언 고정, 제외와 상징을 반영합니다.
 - **해금 조건**: 해금 챔피언 조건과, 보유 기물로 셀 수 있는 진행도를 보여줍니다.
 
-패치가 바뀌면 `tft/data.js`만 고치면 됩니다. 고친 뒤에는 `node --test tft/tests/engine.test.js`로 확인하세요.
+### 데이터 갱신
 
-데이터(19.2b, 2026-12-26): 이름과 이미지는 Riot Data Dragon, 특성은 [우리TFT](https://wooritft.com/)와 [Hex & Roll](https://www.hexandroll.com/en/guides/tft-set-19-traits/) 대조, 해금 조건과 사거리는 [TFT Ninja](https://tft.ninja/sets/19/units), 덱과 배치는 [TFT Academy](https://tftacademy.com/tierlist/comps)와 우리TFT, 평균 등수는 [Hex & Roll](https://www.hexandroll.com/en/comps/).
+`.github/workflows/tft-data.yml`이 매일 05:23(한국 시간)에 덱, 배치, 통계, 증강을 새로 받아 `tft/data.js`를 다시 만듭니다. 예약 실행은 `main`에 있을 때만 동작하고, 바뀐 데이터는 `main`에 바로 커밋됩니다. 덱이 30% 넘게 줄거나, 모르는 챔피언·아이템이 나오거나, 세트가 바뀌거나, 테스트가 실패하면 저장하지 않고 기존 데이터를 유지합니다.
+
+챔피언, 특성, 해금 조건처럼 자동으로 바뀌지 않는 값은 `tft/tools/base.json`을 고칩니다. 직접 갱신하려면:
+
+```
+python3 tft/tools/fetch.py /tmp/tft && python3 tft/tools/build.py /tmp/tft
+python3 tft/tests/test_build.py && node --test tft/tests/engine.test.js
+```
+
+출처: 이름과 이미지는 Riot Data Dragon, 특성은 [우리TFT](https://wooritft.com/)와 [Hex & Roll](https://www.hexandroll.com/en/guides/tft-set-19-traits/) 대조, 해금 조건과 사거리는 [TFT Ninja](https://tft.ninja/sets/19/units), 덱과 배치는 [TFT Academy](https://tftacademy.com/tierlist/comps)와 우리TFT, 레벨업 시점과 레벨별 보드는 [BROS.TFT](https://brosgg.com/meta), 통계는 [TFT Ninja](https://tft.ninja/comps). OP.GG는 이용약관에서 자동 수집을 금지해 데이터를 가져오지 않습니다.

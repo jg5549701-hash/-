@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>롤체 작전실</title>
-<meta name="claude:search" content="롤토체스(TFT) 시즌 19 도우미. 보유 챔피언, 아이템, 상징, 레벨, 체력, 골드를 고르면 메타 덱과 지금 세울 보드를 추천하고, 육각 배치판에 끌어다 놓아 배치를 짜고 점검하고, 스미치 해금용 9특성 조합을 계산하며, 해금 챔피언 조건의 진행도를 보여준다. 짙은 청록색 무대 배경의 팀 빌더 겸 계산기.">
+<meta name="claude:search" content="롤토체스(TFT) 시즌 19 도우미. 보유 챔피언, 아이템, 상징, 증강, 레벨, 체력, 골드를 고르면 메타 덱과 지금 세울 보드를 추천하고, 육각 배치판에 끌어다 놓아 배치를 짜고 점검하고, 스미치 해금용 9특성 조합을 계산하며, 해금 챔피언 조건의 진행도를 보여준다. 짙은 청록색 무대 배경의 팀 빌더 겸 계산기.">
 <meta name="description" content="롤토체스 시즌 19 덱 추천, 배치판, 스미치 해금 계산기, 해금 조건 진행도">
 <meta name="theme-color" content="#0a2326">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -94,6 +94,9 @@ main.place{grid-template-columns:minmax(0,1fr)}main.place #mine,main.place~#jump
 .pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px 6px;max-height:520px;overflow-y:auto;padding:6px 2px}
 #msg{position:fixed;z-index:8;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:#0a2326;padding:12px 18px;border-radius:8px;font-weight:700;max-width:92vw;overflow-wrap:anywhere}#msg:empty{display:none}
 @media(max-width:860px){.pl{grid-template-columns:minmax(0,1fr)}.hx i{font-size:10px}}
+h4{margin:16px 0 4px;font-size:15px}.dt{margin-top:12px}.th{margin:18px 0 10px;font-size:26px}.up{background:var(--sun);color:#2a2100;font:700 13px 'IBM Plex Sans KR',sans-serif;padding:3px 8px;border-radius:6px;vertical-align:middle}
+.st{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}.st li{background:var(--deep);border-radius:8px;padding:6px 10px;font-size:14px}.st b{color:var(--sun)}.st em{font-style:normal;font-weight:700;background:var(--hot);color:#1d0502;border-radius:5px;padding:0 6px}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin:4px 0 10px}
 footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim)}footer a{color:var(--ink)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:18px}h1{font-size:32px}main.w{padding-top:16px}#jump{display:flex}footer{padding-bottom:96px}}
 </style>
@@ -114,6 +117,7 @@ footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim
  <input id="q" type="search" placeholder="챔피언이나 특성 검색 (예: 재즈)" aria-label="챔피언이나 특성 검색">
  <div id="pool"></div>
  <details open><summary>상징 <small id="ne"></small></summary><div class="its" id="embs"></div></details>
+ <details open><summary>증강 <small id="na"></small></summary><input id="aq" class="fld" style="width:100%;margin-bottom:8px" type="search" placeholder="증강 이름 검색 (예: 왕관)" aria-label="증강 검색"><div class="its" id="augs"></div></details>
  <details><summary>재료 아이템 <small id="nc"></small></summary><div class="its" id="comps"></div></details>
  <details><summary>완성 아이템 <small id="ni"></small></summary><div class="its" id="items"></div></details>
  <p class="s">아이템과 상징은 누르면 1개씩 늘고, 3개 다음에는 0개가 됩니다.</p>
@@ -133,15 +137,16 @@ footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim
 const D=TFTData,E=TFTEngine,ix=E.index(D),$=id=>document.getElementById(id),C=id=>ix.champs.get(id),T=id=>ix.traits.get(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const IT=new Map([...D.items,...D.components].map(i=>[i.id,i])),UL=new Map(D.unlocks.map(u=>[u.id,u]));
-const KEY='tft19-state',blank=()=>({level:7,hp:100,gold:30,stars:{},items:{},comps:{},embs:{},tab:'deck',must:[],ban:[],allow:false,ex:false,cells:Array(28).fill(null),saved:[],kind:'all',sort:'fit',more:false});
+const KEY='tft19-state',blank=()=>({level:7,hp:100,gold:30,stars:{},items:{},comps:{},embs:{},tab:'deck',must:[],ban:[],allow:false,ex:false,augs:[],cells:Array(28).fill(null),saved:[],kind:'all',sort:'fit',more:false});
 const example=()=>({...blank(),level:7,hp:58,gold:42,stars:{Lucian:2,Galio:1,Bard:1,KSante:2,Jax:2,Mel:1},items:{SpearOfShojin:1},comps:{BFSword:1,ChainVest:1},embs:{Slayer:1},ex:true});
 let S;try{S={...blank(),...JSON.parse(localStorage.getItem(KEY))};if(!localStorage.getItem(KEY))S=example()}catch(e){S=example()}
 for(const k of Object.keys(S.stars))if(!C(k))delete S.stars[k];
 if(!Array.isArray(S.cells)||S.cells.length!==28)S.cells=Array(28).fill(null);
+if(!['fit','avg','tier'].includes(S.sort))S.sort='fit';S.augs=S.augs.filter(a=>D.augments.includes(a)).slice(0,3);
 const DK=new Map(D.decks.map(d=>[d.name,E.deckView(D,d)])),inm=x=>x.startsWith('E:')?T(x.slice(2)).name+' 상징':IT.get(x).name;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const bag=o=>Object.entries(o).flatMap(([k,n])=>Array(n).fill(k)),sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-const opts=x=>({level:S.level,hp:S.hp,gold:S.gold,owned:Object.keys(S.stars),stars:S.stars,items:bag(S.items),components:bag(S.comps),emblems:bag(S.embs),odds:D.odds,...x});
+const opts=x=>({level:S.level,hp:S.hp,gold:S.gold,owned:Object.keys(S.stars),stars:S.stars,items:bag(S.items),components:bag(S.comps),emblems:bag(S.embs),augs:S.augs,odds:D.odds,...x});
 const own=id=>id in S.stars,pct=p=>p<=0?'0%':p<.01?'1% 미만':Math.round(p*100)+'%';
 const unit=(id,x={})=>{const c=C(id);return `<button class="u ${x.cls||''}" style="--c:var(--c${c.cost})" ${x.act||'tabindex="-1"'} title="${esc(c.name+' · '+c.cost+'코스트 · '+c.traits.map(t=>T(t).name).join(', '))}"><img src="img/c/${id}.webp" alt="" loading="lazy" width="60" height="60">${x.tag?`<i>${x.tag}</i>`:''}${x.sub?`<b>${x.sub}</b>`:''}<span>${esc(c.name)}</span></button>`};
 const chips=tr=>`<div class="tr">${tr.filter(t=>t.active).map(t=>`<span class="${t.unique?'q':'a'}">${esc(t.name)} ${t.unique?'고유':t.count+(t.byStar?'성':'')}</span>`).join('')}</div>`;
@@ -164,32 +169,55 @@ function drawInput(){
  const ico=(l,o,k)=>l.map(i=>`<button class="it ${o[i.id]?'on':''}" data-bag="${k}" data-id="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)} ${o[i.id]||0}개"><img src="img/i/${i.id}.webp" alt="" loading="lazy">${o[i.id]?`<em>${o[i.id]}</em>`:''}</button>`).join('');
  $('items').innerHTML=ico(D.items,S.items,'items');$('comps').innerHTML=ico(D.components,S.comps,'comps');
  $('embs').innerHTML=D.emblems.map(e=>`<button class="emb ${S.embs[e.trait]?'on':''}" data-bag="embs" data-id="${e.trait}" title="${e.from?e.from.map(f=>IT.get(f).name).join(' + '):'조합 불가'}">${esc(T(e.trait).name)}${S.embs[e.trait]?' ×'+S.embs[e.trait]:''}</button>`).join('');
- $('ni').textContent=sum(S.items)||'';$('nc').textContent=sum(S.comps)||'';$('ne').textContent=sum(S.embs)||'';
+ $('ni').textContent=sum(S.items)||'';$('nc').textContent=sum(S.comps)||'';$('ne').textContent=sum(S.embs)||'';drawAug();
+}
+const opened=new Set();
+// 출처에 레벨업 시점이 없는 덱에 쓰는 유형별 일반 순서.
+const plan=d=>d.reroll?[`${d.lv}레벨에서 멈추고 50골드를 넘는 돈으로만 새로고침`,'핵심 기물 3성을 맞춘 뒤 레벨업']:d.lv<=8?['3-2에 6레벨, 3-5~3-6에 7레벨','4-2에 8레벨을 가고 핵심 기물 2성까지 새로고침']:['3-2에 6레벨, 3-5~3-6에 7레벨, 4-2에 8레벨','5-1~5-3에 9레벨을 가고 5코스트를 찾기'];
+function detail(d){
+ const b=Object.entries(d.boards||{}).filter(([l])=>+l<=Math.max(d.lv,8)).reduce((a,[l,ids])=>{const p=a.at(-1);if(p&&p[1].join()===ids.join())p[0]=p[0].split('~')[0]+'~'+l;else a.push([l,ids]);return a},[]),mini=ids=>`<div class="mini">${ids.map(id=>unit(id,{cls:own(id)?'got':''})).join('')}</div>`;
+ return `<h4>운영 순서${d.steps?'':' <small>일반 가이드</small>'}</h4>${d.steps?`<ol class="st">${d.steps.map(([a,l,r])=>`<li><b>${a}</b> ${l}레벨${r?' <em>리롤</em>':''}</li>`).join('')}</ol>`:`<ul>${plan(d).map(x=>`<li>${x}</li>`).join('')}</ul><p class="s">이 덱의 정확한 레벨업 시점은 출처에 없어 비슷한 유형의 순서를 적었어요.</p>`}
+ ${b.length?`<h4>레벨별 보드</h4>${b.map(([l,ids])=>`<p class="s">${l}레벨</p>${mini(ids)}`).join('')}`:d.early?.length?`<h4>초반 보드</h4>${mini([...new Set(d.early)])}`:''}
+ <h4>추천 증강</h4>${d.augs?.length?`<div class="opts">${d.augs.map(a=>`<button class="emb ${S.augs.includes(a)?'on':''}" data-aug="${esc(a)}">${esc(a)}</button>`).join('')}</div><p class="s">누르면 내 증강에 넣거나 뺍니다.</p>`:'<p class="s">증강 정보 없음</p>'}
+ <h4>통계</h4>${d.stats?d.stats.map(s=>`<p class="s"><b>${esc(s.src)}</b> 평균 ${s.avg}등${s.top4?` · 순방 ${s.top4}% · 1등 ${s.win}% · 8등 ${s.eighth}% · 픽률 ${s.pick}%`:''}${s.n?` · ${s.n>=1e4?Math.round(s.n/1e4)+'만':s.n.toLocaleString()} 판`:''}<br>${esc(s.scope||s.patch+' 패치')}${s.prev?` · ${s.prev.date}에는 평균 ${s.prev.avg}등`:''}</p>`).join('')+'<p class="s">집계 기준이 서로 달라 직접 비교하지 마세요. TFT Ninja는 7레벨 이상 보드만 세서 평균이 4.5등보다 좋게 나옵니다.</p>':'<p class="s">평균 등수 자료가 없어 티어로 점수를 매겼어요.</p>'}`}
+document.addEventListener('toggle',e=>{const n=e.target.dataset?.deck;if(!n)return;if(e.target.open){if(!opened.has(n)){opened.add(n);e.target.insertAdjacentHTML('beforeend',detail(DK.get(n)))}}else{opened.delete(n);while(e.target.children.length>1)e.target.lastChild.remove()}},true);
+function drawAug(){
+ const q=$('aq').value.trim().toLowerCase().replace(/\s/g,''),l=q?D.augments.filter(a=>!S.augs.includes(a)&&a.toLowerCase().replace(/\s/g,'').includes(q)):[];
+ $('na').textContent=S.augs.length?S.augs.length+'/3':'';
+ $('augs').innerHTML=S.augs.map(a=>`<button class="emb on" data-aug="${esc(a)}" aria-label="${esc(a)} 빼기">${esc(a)} ✕</button>`).join('')+l.slice(0,12).map(a=>`<button class="emb" data-aug="${esc(a)}">${esc(a)}</button>`).join('')+(q&&!l.length?'<p class="s">추천 덱에 나온 증강 중에는 없어요.</p>':l.length>12?`<p class="s">외 ${l.length-12}개. 더 자세히 입력하세요.</p>`:'');
 }
 const TABS={deck:'덱 추천',board:'지금 보드',place:'배치판',smeech:'스미치 해금',unlock:'해금 조건'};
 const views={
 deck(){
- const K={all:'전체',reroll:'리롤',lv8:'8레벨',lv9:'9레벨',aug:'증강 전용'},is=d=>({all:!d.aug,reroll:!!d.reroll&&!d.aug,lv8:!d.reroll&&d.lv===8&&!d.aug,lv9:!d.reroll&&d.lv>=9&&!d.aug,aug:!!d.aug})[S.kind];
- let r=E.rankDecks(D,opts()).filter(x=>is(x.deck));
- if(S.sort==='avg')r.sort((a,b)=>(a.deck.stats?.avg||9)-(b.deck.stats?.avg||9));
+ const K={all:'전체',reroll:'리롤',lv8:'8레벨',lv9:'9레벨',aug:'증강 전용'},O={fit:'적합도순',avg:'평균 등수순',tier:'티어순'};
+ const ranked=E.rankDecks(D,opts()),is=(x,k)=>{const d=x.deck,n=!d.aug||x.augOk;return{all:n,reroll:!!d.reroll&&n,lv8:!d.reroll&&d.lv===8&&n,lv9:!d.reroll&&d.lv>=9&&n,aug:!!d.aug}[k]};
+ let r=ranked.filter(x=>is(x,S.kind));
+ const avg=x=>{const s=x.deck.stats?.[0];return s?s.avg+(s.pick==null?10:0):99};
+ if(S.sort==='avg')r.sort((a,b)=>avg(a)-avg(b));
+ if(S.sort==='tier')r.sort((a,b)=>'SABCX'.indexOf(a.deck.tier)-'SABCX'.indexOf(b.deck.tier));
  const all=r.length;if(!S.more)r=r.slice(0,8);
- return `<h2>지금 상황에 맞는 덱</h2><p class="s" style="margin:6px 0 10px">적합도는 겹치는 기물, 아이템, 상징, 레벨, 체력과 덱의 평균 등수(없으면 티어)를 합산한 점수예요. 승률이 아닙니다.</p>
- <div class="opts">${Object.entries(K).map(([k,n])=>`<button class="btn" data-kind="${k}" aria-pressed="${S.kind===k}">${n} ${D.decks.filter(d=>{const o=S.kind;S.kind=k;const v=is(d);S.kind=o;return v}).length}</button>`).join('')}<button class="btn" data-sort aria-pressed="${S.sort==='avg'}">평균 등수순</button></div>`+(S.kind==='aug'?'<p class="note">해당 증강을 골랐을 때만 쓰는 덱이에요.</p>':'')+r.map((x,i)=>{
-  const d=x.deck,st=d.stats,why=[];
+ let last='';
+ return `<h2>지금 상황에 맞는 덱</h2><p class="s" style="margin:6px 0 10px">적합도는 겹치는 기물, 아이템, 상징, 증강, 레벨, 체력과 덱의 평균 등수(없으면 티어)를 합산한 점수예요. 승률이 아닙니다.</p>
+ <div class="opts">${Object.entries(K).map(([k,n])=>`<button class="btn" data-kind="${k}" aria-pressed="${S.kind===k}">${n} ${ranked.filter(x=>is(x,k)).length}</button>`).join('')}</div>
+ <div class="opts">${Object.entries(O).map(([k,n])=>`<button class="btn" data-sort="${k}" aria-pressed="${S.sort===k}">${n}</button>`).join('')}</div>`+(S.kind==='aug'?'<p class="note">해당 증강을 골랐을 때만 쓰는 덱이에요. 왼쪽에서 그 증강을 고르면 전체 목록에도 나옵니다.</p>':'')+(S.sort==='avg'?'<p class="note">같은 기준으로 집계한 TFT Ninja 수치가 있는 덱을 먼저 보여주고, 다른 집계만 있는 덱은 그 뒤에 둡니다.</p>':'')+r.map((x,i)=>{
+  const d=x.deck,st=d.stats?.[0],why=[],up=st?.prev&&st.pick>=1&&st.prev.avg-st.avg>=.15;
+  if(x.augOk)why.push(`고른 증강 ${d.needAug} 전용 덱`);
+  else if(d.aug)why.push(d.needAug?`${d.needAug} 증강이 필요한 덱`:'특정 증강이 필요한 덱(어떤 증강인지 출처에서 확인 못 함)');
+  if(x.augHits.length&&!d.aug)why.push(`고른 증강과 잘 맞음: ${x.augHits.join(', ')}`);
   if(x.have.length)why.push(`기물 ${x.have.length}/${d.board.length}명 보유`);
   if(x.itemHits.length)why.push(`추천 아이템 ${x.itemHits.length}개 보유`);
   if(x.craft.length)why.push(`재료로 ${[...new Set(x.craft.map(c=>IT.get(c.item).name))].join(', ')} 조합 가능`);
   if(x.emblems.length)why.push(`${x.emblems.map(t=>T(t).name).join(', ')} 상징 활용`);
   if(d.emblems.length)why.push(`${[...new Set(d.emblems)].map(t=>T(t).name).join(', ')} 상징을 쓰는 구성`);
   if(x.gap>1)why.push(`완성까지 ${x.gap}레벨 남음${S.hp<=45?', 체력이 낮아 위험':''}`);
-  if(d.early?.length)why.push(`초반 보드: ${[...new Set(d.early)].map(k=>C(k).name).join(', ')}`);
-  if(d.augs?.length)why.push(`추천 증강: ${d.augs.join(', ')}`);
   const hitI=new Set(x.itemHits.map(h=>h.unit+h.item)),mk=new Set(x.craft.map(h=>h.unit+h.item)),emb=d.units.flatMap(u=>u[3].filter(k=>k.startsWith('E:')).map(k=>`${T(k.slice(2)).name} 상징은 ${C(u[0]).name}에게`));
-  return `<article class="card ${i?'':'best'}"><div class="top"><div><h3>${esc(d.name)}</h3><p class="s">${d.tier==='X'?'증강 전용':d.tier+'티어'} · ${d.reroll?d.lv+'레벨 리롤':d.lv+'레벨 완성'}${d.diff?' · 난이도 '+d.diff:''}</p>${st?`<p class="s">평균 ${st.avg}등 · 순방 ${st.top4}% · 1등 ${st.win}% · 픽률 ${st.pick}%${st.pick<1?' (표본 적음)':''}</p>`:''}</div><div class="pt"><div class="num">${x.score}</div><small>적합도</small></div></div>
+  const hd=S.sort==='tier'&&d.tier!==last?`<h3 class="th">${d.tier==='X'?'증강 전용':d.tier+'티어'}</h3>`:'';last=d.tier;
+  return `${hd}<article class="card ${i||S.sort!=='fit'?'':'best'}"><div class="top"><div><h3>${esc(d.name)}${up?' <span class="up">급상승</span>':''}</h3><p class="s">${d.tier==='X'?'증강 전용':d.tier+'티어'} · ${d.reroll?d.lv+'레벨 리롤':d.lv+'레벨 완성'}${d.diff?' · 난이도 '+d.diff:''}</p>${st?`<p class="s">평균 ${st.avg}등${st.top4?` · 순방 ${st.top4}% · 1등 ${st.win}% · 픽률 ${st.pick}%`:''}</p>`:''}</div><div class="pt"><div class="num">${x.score}</div><small>적합도</small></div></div>
   <div class="row">${[...new Set(d.board)].map(id=>unit(id,{cls:own(id)?'got':'',tag:own(id)?'★'.repeat(S.stars[id]):'',sub:!own(id)?(C(id).locked?'해금':pct(E.hitChance(D,id,S.level))):''})).join('')}</div>${chips(x.traits)}
   <div class="core">${d.core.map(c=>`<div><span>${esc(C(c.id).name)}</span>${c.items.map(k=>`<img class="${hitI.has(c.id+k)?'hit':mk.has(c.id+k)?'mk':''}" src="img/i/${k}.webp" alt="${esc(IT.get(k).name)}" title="${esc(IT.get(k).name)}">`).join('')}</div>`).join('')}</div>
   <div class="opts"><button class="btn" data-open="${esc(d.name)}">배치 보기</button><button class="btn" data-code="${d.board.join()}">팀 코드 복사</button></div>
-  <ul>${why.concat(emb).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${lockNote(d.board)}<p class="s" style="margin-top:8px">출처: ${esc(d.src.join(', '))}${d.units.some(u=>u[1]<0)?' · 배치는 자동 생성':''}</p></article>`}).join('')+(all>r.length?`<button class="btn" data-more style="width:100%;margin-bottom:12px">나머지 ${all-r.length}개 더 보기</button>`:'')+`<p class="s">초상화 옆 %는 ${S.level}레벨에서 새로고침 한 번에 그 기물이 나올 확률이에요. 다른 플레이어가 가져간 수는 반영하지 않습니다.</p>`},
+  <ul>${why.concat(emb).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${lockNote(d.board)}
+  <details class="dt" data-deck="${esc(d.name)}" ${opened.has(d.name)?'open':''}><summary>운영 순서, 증강, 통계</summary>${opened.has(d.name)?detail(d):''}</details><p class="s" style="margin-top:8px">출처: ${esc(d.src.join(', '))}${d.units.some(u=>u[1]<0)?' · 배치는 자동 생성':''}</p></article>`}).join('')+(all>r.length?`<button class="btn" data-more style="width:100%;margin-bottom:12px">나머지 ${all-r.length}개 더 보기</button>`:'')+`<p class="s">초상화 옆 %는 ${S.level}레벨에서 새로고침 한 번에 그 기물이 나올 확률이에요. 다른 플레이어가 가져간 수는 반영하지 않습니다.</p>`},
 place(){
  const tr=E.cellTraits(D,S.cells).traits,chk=E.checkBoard(D,S.cells,S.level),u=sel!=null?S.cells[sel]:null;
  const near=tr.filter(t=>!t.active&&!t.unique),used=E.slotsOf(S.cells.filter(x=>x&&C(x.id)).map(x=>C(x.id)));
@@ -305,7 +333,8 @@ document.addEventListener('click',e=>{
  else if(d.bag){const o=S[d.bag],n=((o[d.id]||0)+1)%4;if(n)o[d.id]=n;else delete o[d.id];S.ex=false}
  else if(d.tab){S.tab=d.tab;save();return drawOut()}
  else if(d.kind){S.kind=d.kind;S.more=false}
- else if('sort'in d)S.sort=S.sort==='avg'?'fit':'avg';
+ else if(d.sort){S.sort=d.sort;S.more=false}
+ else if(d.aug){if(S.augs.includes(d.aug))S.augs=S.augs.filter(a=>a!==d.aug);else if(S.augs.length>=3)return say('증강은 3개까지 고를 수 있어요.');else S.augs.push(d.aug);if(b.closest('#augs'))$('aq').value='';S.ex=false}
  else if('more'in d)S.more=true;
  else if('allow'in d)S.allow=!S.allow;
  else if(d.cyc){if(S.must.includes(d.cyc)){S.must=S.must.filter(x=>x!==d.cyc);S.ban.push(d.cyc)}else S.must.push(d.cyc)}
@@ -314,13 +343,17 @@ document.addEventListener('click',e=>{
  else if(b.id==='reset'){S={...blank(),tab:S.tab,cells:S.cells,saved:S.saved}}
  else return;
  const sel=d.own?`[data-own="${d.own}"]`:d.bag?`[data-bag="${d.bag}"][data-id="${d.id}"]`:d.lv?`[data-lv="${d.lv}"]`:null;
- draw();if(sel)document.querySelector(sel)?.focus({preventScroll:true});
+ const dk=d.aug&&b.closest('.dt')?.dataset.deck,y0=dk&&b.getBoundingClientRect().top;
+ draw();
+ if(dk){const n=[...document.querySelectorAll('.dt')].find(x=>x.dataset.deck===dk);const t=n&&[...n.querySelectorAll('[data-aug]')].find(x=>x.dataset.aug===d.aug);if(t){scrollBy(0,t.getBoundingClientRect().top-y0);t.focus({preventScroll:true})}}
+ if(sel)document.querySelector(sel)?.focus({preventScroll:true});
 });
 $('hp').oninput=e=>{S.hp=+e.target.value;S.ex=false;draw()};
 $('gold').oninput=e=>{S.gold=Math.max(0,+e.target.value||0);S.ex=false;draw()};
-$('q').oninput=drawInput;
+$('q').oninput=drawInput;$('aq').oninput=drawAug;
 $('ver').textContent=`시즌 19 프리즘 투어 · ${D.patch} 패치 · 데이터 ${D.updated}`;
-$('src').innerHTML=`챔피언, 아이템 이름과 이미지는 Riot Data Dragon, 특성과 해금 조건은 <a href="https://wooritft.com/">우리TFT</a>와 <a href="https://www.hexandroll.com/en/guides/tft-set-19-traits/">Hex &amp; Roll</a>을 대조했고, 덱과 배치는 <a href="https://tftacademy.com/tierlist/comps">TFT Academy</a>와 <a href="https://wooritft.com/decks/">우리TFT</a>, 평균 등수는 <a href="https://www.hexandroll.com/en/comps/">Hex &amp; Roll</a>(TFT Ninja 집계) ${D.updated} 기준입니다. 특정 게임에서만 정해지는 콜라보 챔피언은 계산에 넣지 않았습니다. 팬이 만든 도구이며 Riot Games와 무관합니다.`;
+const old=Math.floor((Date.now()-Date.parse(D.updated))/864e5);if(old>=7){$('ver').textContent+=` · ${old}일 지난 데이터라 지금 메타와 다를 수 있어요`;$('ver').style.color='var(--sun)'}
+$('src').innerHTML=`챔피언, 아이템 이름과 이미지는 Riot Data Dragon, 특성과 해금 조건은 <a href="https://wooritft.com/">우리TFT</a>와 <a href="https://www.hexandroll.com/en/guides/tft-set-19-traits/">Hex &amp; Roll</a>을 대조했고, 덱과 배치는 <a href="https://tftacademy.com/tierlist/comps">TFT Academy</a>와 <a href="https://wooritft.com/decks/">우리TFT</a>, 레벨업 시점과 레벨별 보드는 <a href="https://brosgg.com/meta">BROS.TFT</a>, 통계는 <a href="https://tft.ninja/comps">TFT Ninja</a> ${D.updated} 기준입니다. 특정 게임에서만 정해지는 콜라보 챔피언은 계산에 넣지 않았습니다. 팬이 만든 도구이며 Riot Games와 무관합니다.`;
 draw();
 }
 </script>

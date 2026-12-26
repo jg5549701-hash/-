@@ -171,12 +171,14 @@
   function rankDecks(data, o) {
     const ix = index(data), stars = o.stars || {}, owned = new Set(o.owned || []), hp = o.hp === undefined ? 100 : o.hp;
     const level = o.level || 5, tierPt = { S: 14, A: 10, B: 6, C: 2, X: 0 };
-    // 평균 등수가 있으면 티어 대신 쓴다(3.7등 14점, 4.5등 2점). 표본이 작으면(픽률 1% 미만) 절반만 반영.
+    const picked = new Set(o.augs || []);
+    // 평균 등수가 있으면 티어 대신 쓴다(3.7등 14점, 4.5등 2점). 드문 덱(픽률 1% 미만)이나 픽률을 모르는 통계는 절반만 반영.
     const metaPt = d => {
       const t = tierPt[d.tier] || 0;
-      if (!d.stats) return t;
-      const a = Math.max(0, Math.min(14, 14 - (d.stats.avg - 3.7) * 15));
-      return d.stats.pick < 1 ? (a + t) / 2 : a;
+      const st = d.stats && d.stats[0];
+      if (!st) return t;
+      const a = Math.max(0, Math.min(14, 14 - (st.avg - 3.7) * 15));
+      return st.pick >= 1 ? a : (a + t) / 2;
     };
     return data.decks.map(raw => {
       const d = deckView(data, raw);
@@ -207,8 +209,11 @@
       if (hp <= 30 && d.lv >= 9 && level < 8) fit -= 6;
       const locked = d.board.filter(id => { const c = ix.champs.get(id); return c.locked && !owned.has(id); });
       fit -= Math.min(5, locked.length * (hp <= 40 ? 1.5 : 0.7));
-      const score = unitPt * 44 + itemPt * 22 + Math.min(8, emb.length * 5) + metaPt(d) + fit - (d.aug ? 8 : 0);
-      return { deck: d, score: Math.max(0, Math.min(100, Math.round(score))), have, missing: d.board.filter(id => !owned.has(id)), itemHits, craft, emblems: emb, locked, gap, traits: ev.traits };
+      // 증강: 추천 증강과 겹치면 개당 4점(최대 8점). 증강 전용 덱은 필요한 증강이 없으면 감점한다.
+      const augHits = (d.augs || []).filter(a => picked.has(a)), augOk = !!d.needAug && picked.has(d.needAug);
+      const augPt = d.aug ? (augOk ? 10 : -8) : Math.min(8, augHits.length * 4);
+      const score = unitPt * 44 + itemPt * 22 + Math.min(8, emb.length * 5) + metaPt(d) + fit + augPt;
+      return { deck: d, score: Math.max(0, Math.min(100, Math.round(score))), have, missing: d.board.filter(id => !owned.has(id)), itemHits, craft, augHits, augOk, emblems: emb, locked, gap, traits: ev.traits };
     }).sort((a, b) => b.score - a.score);
   }
 
