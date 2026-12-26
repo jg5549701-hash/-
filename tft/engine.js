@@ -60,34 +60,61 @@
   // 같이 쓸 수 없는 챔피언(두 아칼리)은 group이 같다.
   const clash = (us, c) => us.some(u => u.id === c.id || (c.group && u.group === c.group));
 
-  // 빔 서치. scorer(units, ev) 값이 큰 보드를 남긴다. 칸을 다 채운 보드만 돌려준다.
-  function beam(ix, pool, start, size, o, scorer, width) {
-    const num = new Map([...ix.champs.keys()].map((id, i) => [id, i]));
-    const key = us => us.map(u => num.get(u.id)).sort((a, b) => a - b).join();
-    const ev0 = us => evaluate(ix, us, o.emblems, o.capacity, o.stars);
-    const first = { units: start, ev: ev0(start) };
-    first.score = scorer(start, first.ev);
-    const done = [];
-    let layer = [first];
+  // 빔 서치. 특성 수를 더하고 빼며 점수만 구하고, 남길 보드만 실제로 만든다. 칸을 다 채운 보드를 돌려준다.
+  function beam(ix, pool, start, size, o, need, owned, width) {
+    const tn = new Map([...ix.traits.keys()].map((id, i) => [id, i])), defs = [...ix.traits.values()], N = 64;
+    // 특성 t가 n일 때 활성 여부와, 활성 직전까지의 진행 점수를 미리 계산한다.
+    const act = defs.map(t => Array.from({ length: N }, (_, n) => (!t.unique && n >= t.bps[0] ? 1 : 0)));
+    const prog = defs.map(t => Array.from({ length: N }, (_, n) => (t.unique || n >= t.bps[0] ? 0 : 0.55 * (n / t.bps[0]) ** 2)));
+    const step = (t, id) => (defs[t].byStar ? (o.stars && o.stars[id]) || 1 : 1);
+    // 순서와 상관없이 같은 구성이면 같은 값이 되는 열쇠(챔피언별 고정 난수의 합).
+    let seed = 1;
+    const rand = () => (seed = (seed * 48271) % 2147483647);
+    const info = new Map([...ix.champs.values()].map(c => [c.id, {
+      c, hash: rand() * 131072 + rand() % 131072, slots: c.slots || 1,
+      buy: owned.has(c.id) ? 0 : 1 + c.cost * 0.35 + (c.locked ? 1.5 : 0),
+      adds: c.traits.filter(t => tn.has(t)).map(t => [tn.get(t), step(tn.get(t), c.id)])
+    }]));
+    const emblems = (o.emblems || []).filter(t => tn.has(t));
+    let active, progress, counts;
+    const add = (t, n) => {
+      const a = counts[t], b = a + n;
+      active += act[t][b] - act[t][a]; progress += prog[t][b] - prog[t][a]; counts[t] = b;
+    };
+    const scoreOf = (s, x) => {
+      const undo = x.adds.slice();
+      for (const [t, n] of x.adds) add(t, n);
+      if (emblems.length) for (const a of assignEmblems(s.units.concat(x.c), emblems, o.capacity)) if (a.unit) { const t = tn.get(a.trait), n = step(t, a.unit); undo.push([t, n]); add(t, n); }
+      const score = Math.min(active, need) * 3 + progress * (s.slots + x.slots < size ? 2.2 : 0) - (s.buy + x.buy) * 0.45;
+      for (const [t, n] of undo) counts[t] -= n;
+      return score;
+    };
+    // counts, active, progress에는 상징을 뺀 값만 담아 두고 상징은 매번 다시 배정한다.
+    const grow = (s, x) => {
+      counts = s.counts.slice(); active = s.active; progress = s.progress;
+      for (const [t, n] of x.adds) add(t, n);
+      return { units: s.units.concat(x.c), slots: s.slots + x.slots, buy: s.buy + x.buy, hash: s.hash + x.hash, counts, active, progress };
+    };
+    const xs = pool.map(c => info.get(c.id)), done = [];
+    let layer = [start.reduce((s, c) => grow(s, info.get(c.id)), { units: [], slots: 0, buy: 0, hash: 0, counts: new Uint8Array(defs.length), active: 0, progress: 0 })];
     while (layer.length) {
-      const next = new Map();
+      const seen = new Set(), next = [];
       for (const s of layer) {
-        const used = slotsOf(s.units);
-        if (used >= size) { done.push(s); continue; }
         let grew = false;
-        for (const c of pool) {
-          if (used + (c.slots || 1) > size || clash(s.units, c)) continue;
+        if (s.slots < size) for (const x of xs) {
+          if (s.slots + x.slots > size || clash(s.units, x.c)) continue;
           grew = true;
-          const units = s.units.concat(c), k = key(units);
-          if (next.has(k)) continue;
-          const ev = ev0(units);
-          next.set(k, { units, ev, score: scorer(units, ev) });
+          const k = s.hash + x.hash;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          counts = s.counts; active = s.active; progress = s.progress;
+          next.push({ s, x, score: scoreOf(s, x) });
         }
         if (!grew) done.push(s);
       }
-      layer = [...next.values()].sort((a, b) => b.score - a.score).slice(0, width);
+      layer = next.sort((a, b) => b.score - a.score).slice(0, width).map(n => grow(n.s, n.x));
     }
-    return done.sort((a, b) => b.score - a.score);
+    return done.map(s => s.units);
   }
 
   function pickMust(ix, ids, size) {
@@ -111,13 +138,7 @@
     const owned = new Set(o.owned || []);
     const must = pickMust(ix, o.must, size);
     const pool = poolFor(data, o, o.exclude);
-    const buy = us => us.reduce((s, u) => s + (owned.has(u.id) ? 0 : 1 + u.cost * 0.35 + (u.locked ? 1.5 : 0)), 0);
-    const scorer = (us, ev) => {
-      let progress = 0;
-      for (const t of ev.traits) if (!t.active && !t.unique && t.next) progress += 0.55 * Math.pow(t.count / t.next, 2);
-      return Math.min(ev.active, need) * 3 + progress * (slotsOf(us) < size ? 2.2 : 0) - buy(us) * 0.45;
-    };
-    const boards = beam(ix, pool, must, size, o, scorer, o.width || 300);
+    const boards = beam(ix, pool, must, size, o, need, owned, o.width || 300).map(units => ({ units, ev: evaluate(ix, units, o.emblems, o.capacity, o.stars) }));
     const out = boards.map(b => ({
       units: b.units.map(u => u.id), active: b.ev.active, traits: b.ev.traits, emblems: b.ev.assigned,
       missing: b.units.filter(u => !owned.has(u.id)).map(u => u.id),
@@ -132,18 +153,19 @@
   function rankDecks(data, o) {
     const items = o.items || [], components = o.components || [], picks = o.picks || [], emblems = o.emblems || [], augs = new Set(o.augs || []);
     const recipe = new Map(data.items.map(i => [i.id, i.from])), tierPt = { S: 14, A: 10, B: 6, C: 2, X: 0 };
-    // 평균 등수가 있으면 티어 대신 쓴다(3.7등 14점, 4.5등 2점). 드문 덱(픽률 1% 미만)이나 픽률을 모르는 통계는 절반만 반영.
+    // 평균 등수 점수(3.7등 14점, 4.5등 2점)와 티어를 6:4로 섞는다. 드문 덱(픽률 1% 미만)이나 픽률을 모르는 통계는 반반.
     const metaPt = d => {
       const t = tierPt[d.tier] || 0, st = d.stats && d.stats[0];
       if (!st) return t;
       const a = Math.max(0, Math.min(14, 14 - (st.avg - 3.7) * 15));
-      return st.pick >= 1 ? a : (a + t) / 2;
+      return st.pick >= 1 ? a * 0.6 + t * 0.4 : (a + t) / 2;
     };
+    const basic = new Set([...recipe.values()].flat());
     const take = (list, x) => { const k = list.indexOf(x); if (k < 0) return false; list.splice(k, 1); return true; };
     return data.decks.map(raw => {
       const d = deckView(data, raw), carry = new Set(d.carry), core = new Set(d.core.map(c => c.id));
-      // 주력 딜러의 아이템부터 맞춘다. 딜러 아이템은 1, 나머지는 0.7로 친다.
-      const need = d.core.flatMap(c => c.items.map(i => ({ item: i, unit: c.id, w: carry.has(c.id) ? 1 : 0.7 }))).sort((a, b) => b.w - a.w);
+      // 주력 딜러의 아이템부터 맞춘다. 딜러 아이템은 1, 나머지는 0.4로 친다.
+      const need = d.core.flatMap(c => c.items.map(i => ({ item: i, unit: c.id, w: carry.has(c.id) ? 1 : 0.4 }))).sort((a, b) => b.w - a.w);
       const bag = items.slice(), parts = components.slice(), itemHits = [], craft = [], partHits = [];
       for (const n of need) if (take(bag, n.item)) { itemHits.push(n); n.done = true; }
       for (const n of need) {
@@ -158,7 +180,13 @@
         if (p) { take(parts, p); partHits.push({ ...n, part: p }); n.done = true; }
       }
       const sum = (l, k) => l.reduce((s, n) => s + n.w * k, 0), size = items.length + components.length / 2;
-      const itemPt = size ? (sum(itemHits, 1) + sum(craft, 0.9) + sum(partHits, 0.35)) / size : 0;
+      // 이 덱이 고른 재료를 평균보다 얼마나 많이 쓰는지(로그 비율). 조합 여부만 보면 재료 하나로는 덱이 갈리지 않는다.
+      const usage = new Map();
+      let total = 0;
+      for (const n of need) for (const p of recipe.get(n.item) || []) { usage.set(p, (usage.get(p) || 0) + n.w); total += n.w; }
+      const known = components.filter(c => basic.has(c));
+      const lean = known.reduce((s, c) => s + Math.log((((usage.get(c) || 0) + 1) / (total + basic.size)) * basic.size), 0) / (known.length || 1);
+      const itemPt = size ? (sum(itemHits, 45) + sum(craft, 27) + sum(partHits, 6)) / size + lean * 8 * (known.length / 2 / size) : 0;
       const early = new Set([...(d.early || []), ...Object.values(d.boards || {}).flat()]);
       const unitHits = picks.filter(id => d.board.includes(id)), earlyHits = picks.filter(id => !d.board.includes(id) && early.has(id));
       const unitPt = picks.length ? (unitHits.reduce((s, id) => s + (carry.has(id) ? 1 : core.has(id) ? 0.8 : 0.5), 0) + earlyHits.length * 0.2) / picks.length : 0;
@@ -166,9 +194,9 @@
       const embHits = emblems.filter(t => active.has(t));
       // 증강 전용 덱은 필요한 증강이 있을 때만 올린다.
       const augHits = [...augs].filter(a => a === d.needAug || (d.augs || []).includes(a)), augOk = !!d.needAug && augs.has(d.needAug);
-      const augPt = d.aug ? (augOk ? 20 : -20) : Math.min(12, augHits.length * 6);
+      const augPt = d.aug ? (augOk ? 20 : -20) : Math.min(24, augHits.length * 12);
       return {
-        deck: d, score: itemPt * 45 + unitPt * 30 + augPt + Math.min(10, embHits.length * 6) + metaPt(d), traits: ev.traits,
+        deck: d, score: itemPt + unitPt * 30 + augPt + Math.min(10, embHits.length * 6) + metaPt(d), traits: ev.traits,
         itemHits, craft, partHits, unitHits, earlyHits, embHits, augHits, augOk,
         used: itemHits.length + craft.length * 2 + partHits.length, given: items.length + components.length
       };

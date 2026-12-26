@@ -38,6 +38,8 @@ main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px}m
 details{border-top:1px solid var(--line)}summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700}
 summary::after{content:'＋';margin-left:auto}details[open]>summary::after{content:'－'}
 .its{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:14px}
+#comps{display:grid;grid-template-columns:repeat(5,1fr)}#comps button{position:relative;border:2px solid transparent;border-radius:8px;background:var(--deep);padding:6px 0 4px;font-size:13px;color:var(--dim)}#comps img{display:block;width:40px;height:40px;border-radius:5px;margin:0 auto 3px}#comps .on{border-color:var(--sun);color:var(--ink);font-weight:700}#comps em{position:absolute;right:-3px;top:-6px;background:var(--sun);color:#2a2100;font-style:normal;font-weight:700;min-width:20px;border-radius:10px}
+#mine>.s:first-of-type{margin-bottom:12px}#jump a{padding:0 8px;overflow:hidden;white-space:nowrap}#jump b{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .it{position:relative;width:46px;height:46px;border:2px solid transparent;border-radius:8px;background:var(--deep);padding:2px}
 .it img{width:100%;height:100%;border-radius:5px;display:block}.it.on{border-color:var(--sun)}
 .it em{position:absolute;right:-5px;top:-7px;background:var(--sun);color:#2a2100;font-style:normal;font-weight:700;font-size:13px;min-width:20px;border-radius:10px;padding:0 4px}
@@ -105,7 +107,7 @@ footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim
  <div class="bar"><h2>내가 가진 것</h2><button class="btn" id="reset">비우기</button></div>
  <p class="s">가진 것만 누르세요. 비워 두면 티어표가 나옵니다.</p>
  <details open><summary>아이템 재료 <small id="nc"></small></summary><div class="its" id="comps"></div></details>
- <details open><summary>증강 <small id="na"></small></summary><input id="aq" class="fld" style="width:100%;margin-bottom:8px" type="search" placeholder="증강 이름 검색 (예: 왕관)" aria-label="증강 검색"><div class="its" id="augs"></div></details>
+ <details open><summary>증강 <small id="na"></small></summary><input id="aq" class="fld" style="width:100%;margin-bottom:8px" type="search" placeholder="고른 증강 검색 (예: 왕관)" aria-label="증강 검색"><div class="its" id="augs"></div></details>
  <details><summary>완성 아이템 <small id="ni"></small></summary><div class="its" id="items"></div></details>
  <details><summary>상징 <small id="ne"></small></summary><div class="its" id="embs"></div></details>
  <details id="pd"><summary>핵심 기물 <small id="np"></small></summary><p class="s" style="margin-bottom:8px">일찍 2성이 됐거나 밀고 싶은 기물만 3명까지 고르세요.</p><input id="q" class="fld" style="width:100%;margin-bottom:12px" type="search" placeholder="챔피언이나 특성 검색 (예: 재즈)" aria-label="챔피언이나 특성 검색"><div id="pool"></div></details>
@@ -117,7 +119,7 @@ footer{background:var(--deep);padding:24px 0 40px;font-size:14px;color:var(--dim
 </section>
 </main>
 <div id="msg" role="status"></div>
-<div id="jump"><a href="#mine">가진 것 고르기</a><a href="#result">맞는 덱 보기</a></div>
+<div id="jump"><a href="#mine">가진 것 고르기</a><a href="#result"><b id="top1">티어표 보기</b></a></div>
 <footer><div class="w"><p id="src"></p></div></footer>
 <script src="data.js"></script>
 <script src="engine.js"></script>
@@ -132,11 +134,17 @@ try{const o=JSON.parse(localStorage.getItem(KEY))||{};
  // 이전 버전의 예시 입력은 버리고, 저장한 배치와 직접 고른 것은 이어 쓴다.
  if(o.ex)for(const k of ['items','comps','embs'])delete o[k];
  for(const k of Object.keys(S))if(o[k]!==undefined)S[k]=o[k]}catch(e){}
-S.picks=S.picks.filter(C).slice(0,3);S.fav=S.fav.filter(n=>D.decks.some(d=>d.name===n));S.augs=S.augs.filter(a=>D.augments.includes(a)).slice(0,3);
-if(!D.decks.some(d=>d.name===S.deck))S.deck=null;
-if(!['fit','avg','tier'].includes(S.sort))S.sort='fit';
-if(!['deck','place','unlock'].includes(S.tab))S.tab=S.tab==='smeech'?'unlock':'deck';
-if(!Array.isArray(S.cells)||S.cells.length!==28)S.cells=Array(28).fill(null);
+// 저장된 값은 데이터가 갱신되며 사라진 챔피언이나 아이템을 가리킬 수 있어, 지금 있는 것만 남긴다.
+{const list=(v,ok)=>Array.isArray(v)?[...new Set(v)].filter(x=>typeof x==='string'&&ok(x)):[],has=(l,k)=>{const s=new Set(l.map(x=>x[k]));return x=>s.has(x)};
+ const bagOf=(v,ok)=>Object.fromEntries(Object.entries(v&&typeof v==='object'?v:{}).filter(([k,n])=>ok(k)&&[1,2,3].includes(n)));
+ const item=has(D.items,'id'),emb=has(D.emblems,'trait'),deck=has(D.decks,'name');
+ const cells=v=>Array.isArray(v)&&v.length===28?v.map(u=>u&&(C(u.id)||E.propOf(D,u.id))?{id:u.id,star:[1,2,3].includes(u.star)?u.star:1,items:(Array.isArray(u.items)?u.items:[]).filter(k=>typeof k==='string'&&(k.startsWith('E:')?emb(k.slice(2)):item(k))).slice(0,3)}:null):Array(28).fill(null);
+ S.picks=list(S.picks,C).slice(0,3);S.must=list(S.must,C);S.ban=list(S.ban,C);S.fav=list(S.fav,deck);S.augs=list(S.augs,a=>D.augments.includes(a)).slice(0,3);
+ S.items=bagOf(S.items,item);S.comps=bagOf(S.comps,has(D.components,'id'));S.embs=bagOf(S.embs,emb);
+ S.cells=cells(S.cells);S.saved=(Array.isArray(S.saved)?S.saved:[]).filter(x=>x&&typeof x==='object'&&Array.isArray(x.cells)).map(x=>({...x,name:String(x.name||'배치'),cells:cells(x.cells)}));
+ if(!deck(S.deck))S.deck=null;S.size=S.size===10?10:9;S.allow=S.allow===true;S.more=S.more===true;
+ if(!['fit','avg','tier'].includes(S.sort))S.sort='fit';if(typeof S.kind!=='string')S.kind='all';
+ if(!['deck','place','unlock'].includes(S.tab))S.tab=S.tab==='smeech'||S.tab==='unlock'?'unlock':'deck'}
 const DK=new Map(D.decks.map(d=>[d.name,E.deckView(D,d)])),inm=x=>x.startsWith('E:')?T(x.slice(2)).name+' 상징':IT.get(x).name;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const bag=o=>Object.entries(o).flatMap(([k,n])=>Array(n).fill(k)),sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
@@ -148,14 +156,15 @@ const chips=tr=>`<div class="tr">${tr.filter(t=>t.active).map(t=>`<span class="$
 const embLine=(a,tr)=>a.filter(e=>e.unit&&tr.some(t=>t.id===e.trait&&t.active)).map(e=>`${T(e.trait).name} 상징은 ${C(e.unit).name}에게`).join(', ');
 const lockNote=ids=>{const l=ids.filter(i=>UL.has(i)&&C(i).locked&&!own(i));return l.length?`<ul>${l.map(i=>`<li><b>${esc(C(i).name)} 해금</b> ${UL.get(i).lv?UL.get(i).lv+'레벨 이상, ':''}${esc(UL.get(i).text)}</li>`).join('')}</ul>`:''};
 
+const SHORT={BFSword:'대검',ChainVest:'조끼',GiantsBelt:'허리띠',NeedlesslyLargeRod:'지팡이',NegatronCloak:'망토',SparringGloves:'장갑',TearOfTheGoddess:'눈물'};
 const embBtns=()=>D.emblems.map(e=>`<button class="emb ${S.embs[e.trait]?'on':''}" data-bag="embs" data-id="${e.trait}" title="${e.from?e.from.map(f=>IT.get(f).name).join(' + '):'조합 불가'}">${esc(T(e.trait).name)}${S.embs[e.trait]?' ×'+S.embs[e.trait]:''}</button>`).join('');
 function drawInput(){
  const q=$('q').value.trim().toLowerCase(),hit=c=>!q||(c.name+' '+c.traits.map(t=>T(t).name).join(' ')).toLowerCase().includes(q);
  $('pool').innerHTML=[1,2,3,4,5,7].map(n=>{const l=D.champions.filter(c=>c.cost===n&&hit(c));return l.length?`<p class="s">${n}코스트</p><div class="pool">${l.map(c=>unit(c.id,{cls:own(c.id)?'on':'',tag:own(c.id)?'선택':'',act:`data-own="${c.id}" aria-pressed="${own(c.id)}"`})).join('')}</div>`:''}).join('')||'<p class="note">검색 결과가 없어요.</p>';
  const ico=(l,o,k)=>l.map(i=>`<button class="it ${o[i.id]?'on':''}" data-bag="${k}" data-id="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)} ${o[i.id]||0}개"><img src="img/i/${i.id}.webp" alt="" loading="lazy">${o[i.id]?`<em>${o[i.id]}</em>`:''}</button>`).join('');
- $('items').innerHTML=ico(D.items,S.items,'items');$('comps').innerHTML=ico(D.components,S.comps,'comps');
+ $('items').innerHTML=ico(D.items,S.items,'items');$('comps').innerHTML=D.components.map(i=>{const n=S.comps[i.id]||0;return `<button class="${n?'on':''}" data-bag="comps" data-id="${i.id}" aria-label="${esc(i.name)} ${n}개"><img src="img/i/${i.id}.webp" alt="">${SHORT[i.id]||esc(i.name)}${n?`<em>${n}</em>`:''}</button>`}).join('');
  $('embs').innerHTML=embBtns();
- $('ni').textContent=sum(S.items)||'';$('nc').textContent=sum(S.comps)||'';$('ne').textContent=sum(S.embs)||'';$('np').textContent=S.picks.map(i=>C(i).name).join(', ');drawAug();
+ $('ni').textContent=D.items.filter(i=>S.items[i.id]).map(i=>i.name+(S.items[i.id]>1?' ×'+S.items[i.id]:'')).join(', ');$('nc').textContent=sum(S.comps)||'';$('ne').textContent=sum(S.embs)||'';$('np').textContent=S.picks.map(i=>C(i).name).join(', ');drawAug();
 }
 // 출처에 레벨업 시점이 없는 덱에 쓰는 유형별 일반 순서.
 const plan=d=>d.reroll?[`${d.lv}레벨에서 멈추고 50골드를 넘는 돈으로만 새로고침`,'핵심 기물 3성을 맞춘 뒤 레벨업']:d.lv<=8?['3-2에 6레벨, 3-5~3-6에 7레벨','4-2에 8레벨을 가고 핵심 기물 2성까지 새로고침']:['3-2에 6레벨, 3-5~3-6에 7레벨, 4-2에 8레벨','5-1~5-3에 9레벨을 가고 5코스트를 찾기'];
@@ -228,7 +237,7 @@ unlock(){
  const on=S.cells.filter(u=>u&&C(u.id)),stars={};on.forEach(u=>stars[u.id]=Math.max(stars[u.id]||0,u.star));
  const embs=bag(S.embs),worn=on.flatMap(u=>u.items.filter(k=>k.startsWith('E:')).map(k=>k.slice(2)));for(const t of worn)if(!embs.includes(t))embs.push(t);
  const owned=[...new Set([...Object.keys(stars),...S.picks])],mine=id=>owned.includes(id);
- const r=E.solveUnlock(D,{owned,stars,emblems:embs,level:S.size,must:S.must,banned:S.ban,allowLocked:S.allow,exclude:['Smeech'],limit:6}),best=r[0]?r[0].active:0,cur=on.length?E.cellTraits(D,S.cells).active:null;
+ const r=solve({owned,stars,emblems:embs,level:S.size,must:S.must,banned:S.ban,allowLocked:S.allow,exclude:['Smeech'],limit:6}),best=r[0]?r[0].active:0,cur=on.length?E.cellTraits(D,S.cells).active:null;
  const rows=D.unlocks.map(u=>{const p=on.length?u.auto?.type==='traits'?{now:cur,need:u.auto.n}:E.unlockProgress(D,u,{owned:Object.keys(stars),stars,emblems:worn}):null;return{u,p,f:p?Math.min(1,p.now/p.need):0}}).sort((a,b)=>b.f-a.f||C(a.u.id).cost-C(b.u.id).cost);
  return `<h2>스미치 해금 조합</h2><p class="s" style="margin:6px 0 12px">9레벨 이상에서 고유 특성을 뺀 활성 특성 9개를 맞추면 됩니다. 해금된 뒤에는 원래 보드로 돌아가도 돼요.</p>
  ${cur===null?'<p class="note">배치판에 지금 기물을 놓으면 가진 기물을 활용한 조합을 찾고, 아래 해금 조건의 진행도도 보여줘요.</p>':`<div class="card best"><div class="big"><div class="num">${cur}/9</div><p>지금 배치판의 활성 특성 수예요.</p></div><div class="dots">${Array.from({length:9},(_,i)=>`<i class="${i<cur?'y':''}"></i>`).join('')}</div></div>`}
@@ -238,6 +247,8 @@ unlock(){
  <div class="row">${b.units.map(id=>unit(id,{cls:mine(id)?'got':'',tag:S.must.includes(id)?'고정':mine(id)?'보유':'',act:`data-cyc="${id}"`})).join('')}</div>${chips(b.traits)}${embLine(b.emblems,b.traits)?`<p style="margin-top:10px">${esc(embLine(b.emblems,b.traits))}</p>`:''}${lockNote(b.units)}<div class="opts"><button class="btn" data-put="${b.units.join()}">배치판에서 열기</button></div></article>`).join('')+(r.length>2&&!S.moreU?`<button class="btn" data-moreu style="width:100%">다른 조합 ${r.length-2}개 더 보기</button>`:'')+
  `<h2 style="margin-top:32px">해금 챔피언 조건</h2><p class="s" style="margin:6px 0 14px">${on.length?'막대는 배치판의 기물로 셀 수 있는 부분만 계산한 값이에요. ':''}피해량, 아이템 장착, 연승 같은 조건은 게임에서 확인하세요.</p>`+rows.map(({u,p,f})=>`<div class="ul ${f>=1?'done':''}">${unit(u.id)}<div><b>${esc(C(u.id).name)}</b> <small>${C(u.id).cost}코스트${u.lv?` · ${u.lv}레벨 이상`:''}${u.single?' · 필요 수치는 출처 한 곳 기준':''}</small><br>${esc(u.text)}${p?`<div class="m"><i style="width:${Math.min(100,p.now/p.need*100)}%"></i></div><small>${u.auto.type==='star'?u.auto.units.map(i=>C(i).name).join(' 또는 ')+' ':''}${p.now}/${p.need}${{units:'명',stars:'성',star:'성',traits:'특성'}[u.auto.type]}</small>`:''}</div></div>`).join('')}
 };
+// 같은 조건이면 다시 계산하지 않는다.
+let solved=['',null];const solve=o=>{const k=JSON.stringify(o);if(solved[0]!==k)solved=[k,E.solveUnlock(D,o)];return solved[1]};
 let job,ueOpen=false,sel=null,undo=[],pq='',msgT;
 const say=t=>{$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').textContent='',t.length>40?9000:2600)};
 const PR=id=>E.propOf(D,id);
@@ -302,9 +313,10 @@ document.addEventListener('change',e=>{if(e.target.id==='pdeck'&&e.target.value)
 function drawOut(){
  document.querySelector('main').classList.toggle('solo',S.tab!=='deck'||!!S.deck);
  $('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${n}</button>`).join('');
+ if(S.tab==='deck'&&!S.deck)$('top1').textContent=!any()?'티어표 보기':S.sort==='fit'&&S.kind==='all'?'1위 '+E.rankDecks(D,opts())[0].deck.name:'덱 목록 보기';
  clearTimeout(job);
  const go=()=>{$('out').innerHTML=views[S.tab]();$('out').style.opacity=1};
- if(S.tab==='unlock'){$('out').style.opacity=.5;job=setTimeout(go,120)}else go();
+ if(S.tab==='unlock'){if(!$('out').textContent.trim())$('out').innerHTML='<p class="note">조합을 계산하고 있어요.</p>';$('out').style.opacity=.5;job=setTimeout(go,120)}else go();
 }
 const draw=()=>{save();drawInput();drawOut()};
 document.addEventListener('click',e=>{

@@ -106,10 +106,10 @@ test('자동 배치: 전원 배치, 탱커는 앞, 원거리는 뒤, 아무무�
   assert.ok(at('Leona') < 7 && at('Ahri') >= 21 && at('Mel') >= 21);
   assert.ok(E.neighbors(at('Amumu')).every(n => !b[n]));
 });
-test('증강: 맞는 덱만 점수가 오르고 최대 12점', () => {
+test('증강: 맞는 덱만 점수가 오르고 최대 24점', () => {
   const run = augs => new Map(E.rankDecks(D, { picks: ['Lucian'], augs }).map(x => [x.deck.name, x]));
   const base = run([]), d = D.decks.find(x => !x.aug && x.augs && x.augs.length >= 3), after = run(d.augs.slice(0, 3));
-  assert.ok(Math.abs(after.get(d.name).score - base.get(d.name).score - 12) < 1e-9);
+  assert.ok(Math.abs(after.get(d.name).score - base.get(d.name).score - 24) < 1e-9);
   for (const o of D.decks) if (!(o.augs || []).some(a => d.augs.slice(0, 3).includes(a)) && !o.needAug) assert.equal(after.get(o.name).score, base.get(o.name).score, o.name);
 });
 test('증강 전용 덱: 필요한 증강을 고르면 순위가 오른다', () => {
